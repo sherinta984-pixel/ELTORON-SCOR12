@@ -790,12 +790,14 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* Real Broadcast VFX Overlay */}
-                  <VfxOverlay
-                    activeEvent={activeEvent}
-                    position={settings.position}
-                    scale={settings.scale}
-                  />
+                  {/* The full-quality VFX is rendered only in the dedicated vMix Browser Source.
+                      Keeping this editor preview static avoids a second WebGL renderer during live production. */}
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <div className="rounded-lg border border-dashed border-slate-500/40 bg-slate-950/65 px-5 py-3 text-center">
+                      <div className="text-xs font-bold tracking-[0.18em] text-slate-200">LIVE VFX OUTPUT</div>
+                      <div className="mt-1 text-[10px] text-slate-400">Rendered in the dedicated transparent vMix Browser Source</div>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Stage Tuning Toolbar */}

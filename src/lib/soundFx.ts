@@ -1,4 +1,4 @@
-import type { VfxTriggerType } from '../types/kabaddi';
+import type { VfxTriggerType } from '../raid/types/kabaddi';
 
 let audioCtx: AudioContext | null = null;
 
