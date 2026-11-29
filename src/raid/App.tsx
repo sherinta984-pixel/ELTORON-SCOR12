@@ -9,12 +9,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ObsSettingsPanel } from './components/ObsSettingsPanel';
-import { OverlaySetupPanel } from './components/OverlaySetupPanel';
-import { TriggerPad } from './components/TriggerPad';
-import { VfxOverlay } from './components/VfxOverlay';
+import { ObsSettingsPanel } from '../components/ObsSettingsPanel';
+import { OverlaySetupPanel } from '../components/OverlaySetupPanel';
+import { TriggerPad } from '../components/TriggerPad';
+import { VfxOverlay } from '../components/VfxOverlay';
 import { ObsWebSocketClient } from './lib/obsWebSocket';
-import { playTriggerSound } from './lib/soundFx';
+import { playTriggerSound } from '../lib/soundFx';
 import type {
   ActiveVfxEvent,
   ObsConfig,
@@ -283,7 +283,7 @@ export default function App() {
       };
     }
 
-    const sse = new EventSource('/api/events');
+    const sse = new EventSource('/api/raid/events');
     sse.addEventListener('init', (e) => {
       try {
         const data = JSON.parse((e as MessageEvent).data) as {
@@ -450,7 +450,7 @@ export default function App() {
         },
       };
       broadcastRef.current?.postMessage({ kind: 'settings', settings: next });
-      void fetch('/api/settings', {
+      void fetch('/api/raid/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(next),
@@ -478,7 +478,7 @@ export default function App() {
     applyIncomingClear();
     broadcastRef.current?.postMessage({ kind: 'clear' });
 
-    void fetch('/api/clear', { method: 'POST' }).catch(() => undefined);
+    void fetch('/api/raid/clear', { method: 'POST' }).catch(() => undefined);
 
     if (obsClientRef.current?.isConnected()) {
       void obsClientRef.current
@@ -512,7 +512,7 @@ export default function App() {
       broadcastRef.current?.postMessage({ kind: 'trigger', event });
 
       // Sync across OBS Browser Source / network clients via SSE backend
-      void fetch('/api/trigger', {
+      void fetch('/api/raid/trigger', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(event),
@@ -618,7 +618,7 @@ export default function App() {
   }
 
   const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
-  const quickOverlayUrl = `${origin}/?mode=overlay`;
+  const quickOverlayUrl = `${origin}/raid?mode=overlay`;
 
   const copyQuickUrl = async () => {
     try {
