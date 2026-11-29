@@ -46,6 +46,84 @@ function createLocalServer() {
       return;
     }
 
+
+    if (pathname === '/api/raid/health') {
+      response.writeHead(200, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+      response.end(JSON.stringify({ok:true,service:'unified-kabaddi-broadcast'}));
+      return;
+    }
+
+    if (pathname === '/api/raid/events') {
+      response.writeHead(200, {'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive'});
+      response.write('retry: 1000\\n\\n');
+      if (!globalThis.__kabaddiRaidClients) globalThis.__kabaddiRaidClients = new Set();
+      globalThis.__kabaddiRaidClients.add(response);
+      response.on('close',()=>globalThis.__kabaddiRaidClients.delete(response));
+      response.write('event: init\\ndata: '+JSON.stringify({activeEvent:globalThis.__kabaddiRaidEvent||null,settings:globalThis.__kabaddiRaidSettings||null})+'\\n\\n');
+      return;
+    }
+
+    if (pathname === '/api/raid/trigger' && request.method === 'POST') {
+      let body='';
+      request.on('data',chunk=>{ body+=chunk; if(body.length>8192){response.writeHead(413);response.end('Payload too large');request.destroy();} });
+      request.on('end',()=>{
+        try {
+          const input=JSON.parse(body||'{}');
+          const allowed=new Set(['do_or_die','super_tackle','timeout','last_5_min','last_4_min','last_3_min','last_2_min','last_1_min']);
+          if(!allowed.has(input.type)){response.writeHead(400);response.end('Invalid event');return;}
+          if(globalThis.__kabaddiRaidTimer) clearTimeout(globalThis.__kabaddiRaidTimer);
+          const settings=globalThis.__kabaddiRaidSettings||{durations:{do_or_die:3,super_tackle:3,timeout:3,last_5_min:3,last_4_min:3,last_3_min:3,last_2_min:3,last_1_min:3}};
+          const durationSec=Number.isFinite(input.durationSec)&&input.durationSec>=0?input.durationSec:settings.durations[input.type]??3;
+          const event={id:typeof input.id==='string'&&input.id?input.id:input.type+'_'+Date.now(),type:input.type,triggeredAt:Number(input.triggeredAt)||Date.now(),durationSec};
+          globalThis.__kabaddiRaidEvent=event;
+          const payload='event: trigger\\ndata: '+JSON.stringify(event)+'\\n\\n';
+          for(const client of globalThis.__kabaddiRaidClients||[]){try{client.write(payload);}catch{}}
+          if(durationSec>0) globalThis.__kabaddiRaidTimer=setTimeout(()=>{
+            if(globalThis.__kabaddiRaidEvent?.id===event.id){globalThis.__kabaddiRaidEvent=null;for(const client of globalThis.__kabaddiRaidClients||[]){try{client.write('event: clear\\ndata: {}\\n\\n');}catch{}}}
+          },durationSec*1000);
+          response.writeHead(200,{'Content-Type':'application/json'});response.end(JSON.stringify({ok:true,event}));
+        } catch { response.writeHead(400);response.end('Invalid JSON'); }
+      });
+      return;
+    }
+
+    if (pathname === '/api/raid/clear' && request.method === 'POST') {
+      if(globalThis.__kabaddiRaidTimer) clearTimeout(globalThis.__kabaddiRaidTimer);
+      globalThis.__kabaddiRaidEvent=null;
+      for(const client of globalThis.__kabaddiRaidClients||[]){try{client.write('event: clear\\ndata: {}\\n\\n');}catch{}}
+      response.writeHead(200,{'Content-Type':'application/json'});response.end('{"ok":true}');
+      return;
+    }
+
+    if (pathname === '/api/raid/settings' && request.method === 'POST') {
+      let body='';
+      request.on('data',chunk=>{body+=chunk;if(body.length>8192){response.writeHead(413);response.end();request.destroy();}});
+      request.on('end',()=>{
+        try {
+          const input=JSON.parse(body||'{}');
+          const old=globalThis.__kabaddiRaidSettings||{position:'bottom-center',scale:100,soundEnabled:true,durations:{do_or_die:3,super_tackle:3,timeout:3,last_5_min:3,last_4_min:3,last_3_min:3,last_2_min:3,last_1_min:3}};
+          const next={...old};
+          if(['bottom-center','top-center','bottom-left','bottom-right'].includes(input.position))next.position=input.position;
+          if(Number.isFinite(input.scale)&&input.scale>=75&&input.scale<=130)next.scale=Math.round(input.scale);
+          if(typeof input.soundEnabled==='boolean')next.soundEnabled=input.soundEnabled;
+          if(input.durations&&typeof input.durations==='object')for(const key of ['do_or_die','super_tackle','timeout','last_5_min','last_4_min','last_3_min','last_2_min','last_1_min'])if(Number.isFinite(input.durations[key])&&input.durations[key]>=0&&input.durations[key]<=300)next.durations[key]=input.durations[key];
+          globalThis.__kabaddiRaidSettings=next;
+          response.writeHead(200,{'Content-Type':'application/json'});response.end(JSON.stringify({ok:true,settings:next}));
+        } catch {response.writeHead(400);response.end('Invalid JSON');}
+      });
+      return;
+    }
+
+    if (pathname === '/raid' || pathname === '/raid/') {
+      const indexFile=path.join(distDirectory,'raid.html');
+      fs.readFile(indexFile,(error,contents)=>{
+        if(error){response.writeHead(404);response.end('Raid overlay not built');return;}
+        response.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':'*'});
+        response.end(contents);
+      });
+      return;
+    }
+
     if (pathname === '/api/health') {
       response.writeHead(200, {
         'Content-Type': 'application/json; charset=utf-8',
