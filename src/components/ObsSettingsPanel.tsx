@@ -6,7 +6,7 @@ import type {
   ObsScene,
   ObsSceneItem,
   VfxTriggerType,
-} from '../types/kabaddi';
+} from '../raid/types/kabaddi';
 
 interface ObsSettingsPanelProps {
   config: ObsConfig;

@@ -1,5 +1,5 @@
 import { Flame, PauseOctagon, ShieldCheck, Square } from 'lucide-react';
-import type { VfxTriggerType } from '../types/kabaddi';
+import type { VfxTriggerType } from '../raid/types/kabaddi';
 
 type PrimaryTriggerType = Extract<VfxTriggerType, 'do_or_die' | 'super_tackle' | 'timeout'>;
 
