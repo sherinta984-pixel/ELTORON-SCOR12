@@ -15,6 +15,7 @@ declare global {
         message?: string;
       }>;
       stopOverlayServer: () => Promise<{ ok: boolean }>;
+      openRaidConsole: () => Promise<{ ok: boolean; message?: string }>;
       copyText: (text: string) => Promise<{ ok: boolean }>;
       onServerStopped: (callback: () => void) => () => void;
     };

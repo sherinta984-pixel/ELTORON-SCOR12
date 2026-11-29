@@ -150,6 +150,24 @@ export function DesktopSetup() {
     setNotice(result.ok ? successMessage : 'Could not copy text.');
   };
 
+  const openRaidConsole = async () => {
+    if (!window.kabaddiDesktop) {
+      setError('Open the installed Windows application to launch Raid Effects.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const result = await window.kabaddiDesktop.openRaidConsole();
+      if (!result.ok) setError(result.message || 'Could not open Raid Effects Console.');
+      else setNotice('Raid Effects Console opened. Add its transparent output URL to vMix.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not open Raid Effects Console.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const sourceBase = sourceUrl ? sourceUrl.slice(0, sourceUrl.indexOf('/overlay')) : '';
   const vmixBaseUrl = sourceBase ? `${sourceBase}/vmix?cmd=` : '';
 
@@ -364,6 +382,27 @@ export function DesktopSetup() {
             </div>
           </section>
         )}
+
+        <section className="setup-card">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">INTEGRATED BROADCAST MODULE</p>
+              <h2>Raid Effects Console</h2>
+            </div>
+            <Monitor size={21} className="muted-icon" />
+          </div>
+          <p className="field-help">
+            Open the integrated 3rd Raid effects controller. It shares this application's local
+            service and includes Do or Die, Super Tackle, Time Out and Last 5–1 Minute effects.
+          </p>
+          <div className="action-row">
+            <button className="primary-action" type="button" onClick={() => void openRaidConsole()} disabled={busy}>
+              <Monitor size={17} />
+              {busy ? 'Opening…' : 'Open Raid Effects Console'}
+            </button>
+          </div>
+          <p className="field-help">vMix transparent Browser Source: <code>http://127.0.0.1:3210/raid?mode=overlay</code></p>
+        </section>
 
         <section className="setup-card howto-card">
           <div className="section-heading">

@@ -7,6 +7,9 @@ contextBridge.exposeInMainWorld('kabaddiDesktop', {
   stopOverlayServer: () =>
     ipcRenderer.invoke('overlay:stop-server'),
 
+  openRaidConsole: () =>
+    ipcRenderer.invoke('app:open-raid-console'),
+
   copyText: (text) =>
     ipcRenderer.invoke('app:copy-text', text),
 
