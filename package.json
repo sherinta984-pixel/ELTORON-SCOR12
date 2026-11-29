@@ -1,7 +1,7 @@
 {
-  "name": "kabaddi-scoreboard-overlay",
+  "name": "svmedia-kabaddi-broadcast-suite",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -17,7 +17,8 @@
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "react": "^19.0.1",
-    "react-dom": "^19.0.1"
+    "react-dom": "^19.0.1",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -33,11 +34,12 @@
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
     "vite": "^8.3.0",
-    "wait-on": "^8.0.4"
+    "wait-on": "^8.0.4",
+    "@types/three": "^0.187.0"
   },
   "build": {
-    "appId": "com.svmedia.kabaddiscoreboardoverlay",
-    "productName": "Kabaddi Scoreboard Overlay",
+    "appId": "com.svmedia.kabaddibroadcastsuite",
+    "productName": "SV MEDIA Kabaddi Broadcast Suite",
     "directories": {
       "output": "release"
     },
@@ -62,9 +64,10 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Kabaddi Scoreboard Overlay"
-    }
+      "shortcutName": "SV MEDIA Kabaddi Broadcast Suite"
+    },
+    "artifactName": "SV-MEDIA-Kabaddi-Broadcast-Suite-Setup-${version}.${ext}"
   },
-  "description": "Transparent Kabaddi scoreboard overlay application for OBS Studio.",
+  "description": "Unified local Kabaddi scoreboard and raid effects broadcast application.",
   "author": "SV MEDIA"
 }

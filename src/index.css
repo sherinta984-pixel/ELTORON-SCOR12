@@ -1023,3 +1023,533 @@ body,
     padding: 0 7px;
   }
 }
+
+
+/* Isolated raid broadcast styles */
+@layer base {
+  :root {
+    --font-display: 'Barlow Condensed', sans-serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #090c12;
+    color: #f1f5f9;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.overlay-mode,
+  html.overlay-mode body {
+    background-color: transparent !important;
+    background: transparent !important;
+    overflow: hidden !important;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.broadcast-stage {
+  container-type: size;
+}
+
+.checkerboard-bg {
+  background-color: #111622;
+  background-image:
+    linear-gradient(45deg, #182030 25%, transparent 25%),
+    linear-gradient(-45deg, #182030 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #182030 75%),
+    linear-gradient(-45deg, transparent 75%, #182030 75%);
+  background-size: 28px 28px;
+  background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+}
+
+.carbon-texture {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0),
+    radial-gradient(rgba(0, 0, 0, 0.45) 1px, transparent 0);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+}
+
+.texture-carbon-weave {
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.032) 0px,
+      rgba(255, 255, 255, 0.032) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.22) 0px,
+      rgba(0, 0, 0, 0.22) 2px,
+      transparent 2px,
+      transparent 4px
+    );
+}
+
+.texture-brushed-metal {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.04) 0px,
+    rgba(255, 255, 255, 0.04) 1px,
+    rgba(0, 0, 0, 0.14) 1px,
+    rgba(0, 0, 0, 0.14) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+}
+
+.texture-hud-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 0.9px, transparent 0.9px);
+  background-size: 6px 6px;
+}
+
+.texture-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.22) 0px,
+    rgba(0, 0, 0, 0.22) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.texture-tick-track {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.32) 0px,
+    rgba(255, 255, 255, 0.32) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+}
+
+.clip-tag-skew {
+  clip-path: polygon(8% 0%, 100% 0%, 92% 100%, 0% 100%);
+}
+
+.clip-hex-badge {
+  clip-path: polygon(16% 0%, 84% 0%, 100% 50%, 84% 100%, 16% 100%, 0% 50%);
+}
+
+.clip-chamfer-sm {
+  clip-path: polygon(
+    0 10px,
+    10px 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%
+  );
+}
+
+.clip-blade-wing {
+  clip-path: polygon(3.5% 0%, 96.5% 0%, 100% 50%, 96.5% 100%, 3.5% 100%, 0% 50%);
+}
+
+.clip-crest-crown {
+  clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%);
+}
+
+.clip-tackle-shield {
+  clip-path: polygon(2.8% 0%, 98.5% 0%, 95.5% 100%, 0% 100%);
+}
+
+.clip-pts-badge {
+  clip-path: polygon(14% 0%, 100% 0%, 86% 100%, 0% 100%);
+}
+
+.clip-corner-right {
+  clip-path: polygon(6.5% 0%, 100% 0%, 96.5% 100%, 0% 100%);
+}
+
+/* Scrolling diagonal hazard stripes for Do or Die outer tips */
+.hazard-stripes {
+  background-image: repeating-linear-gradient(
+    -55deg,
+    rgba(250, 204, 21, 0.92) 0px,
+    rgba(250, 204, 21, 0.92) 8px,
+    rgba(127, 29, 29, 0.95) 8px,
+    rgba(127, 29, 29, 0.95) 16px
+  );
+  background-size: 22.63px 22.63px;
+  animation: hazard-scroll 0.6s linear infinite;
+}
+
+@keyframes hazard-scroll {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 22.63px 0;
+  }
+}
+
+@keyframes sheen-sweep {
+  0% {
+    transform: translate3d(-180%, 0, 0) skewX(-26deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(340%, 0, 0) skewX(-26deg);
+    opacity: 0;
+  }
+}
+
+.animate-sheen {
+  animation: sheen-sweep 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* =========================================================
+   Compositor-Only Broadcast Entry Choreography (Tight & Crisp)
+   ========================================================= */
+
+@keyframes vfx-laser-split {
+  0% {
+    transform: scaleX(0.2) scaleY(1.1);
+    opacity: 0.9;
+  }
+  45% {
+    transform: scaleX(1.02) scaleY(0.8);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scaleX(1.06) scaleY(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes vfx-flash-pop {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.5;
+  }
+  45% {
+    transform: scale(1.05);
+    opacity: 0.32;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+@keyframes vfx-blade-unfold {
+  0% {
+    transform: scaleX(0.72) scaleY(0.92);
+    opacity: 0;
+  }
+  65% {
+    transform: scaleX(1.015) scaleY(1.01);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1) scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes vfx-crest-drop {
+  0% {
+    transform: translate3d(0, -45%, 0) scale(1.06);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes vfx-slam-left {
+  0% {
+    transform: translate3d(-18%, 0, 0);
+    opacity: 0;
+  }
+  70% {
+    transform: translate3d(1.5%, 0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes vfx-slam-right {
+  0% {
+    transform: translate3d(18%, 0, 0);
+    opacity: 0;
+  }
+  70% {
+    transform: translate3d(-1.5%, 0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes vfx-punch-center {
+  0% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(0.97);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes vfx-stamp-slam {
+  0% {
+    transform: translate3d(0, -38%, 0) scale(1.22) rotate(-8deg);
+    opacity: 0;
+  }
+  70% {
+    transform: translate3d(0, 3%, 0) scale(0.98) rotate(-3deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(-4deg);
+    opacity: 1;
+  }
+}
+
+@keyframes vfx-recoil-impact {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  30% {
+    transform: translate3d(-0.2cqw, 0.14cqw, 0);
+  }
+  65% {
+    transform: translate3d(0.14cqw, -0.1cqw, 0);
+  }
+}
+
+@keyframes vfx-gate-open {
+  0% {
+    transform: scaleX(0.75) scaleY(0.94);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1) scaleY(1);
+    opacity: 1;
+  }
+}
+
+.anim-laser-split {
+  animation: vfx-laser-split 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.anim-flash-pop {
+  animation: vfx-flash-pop 0.32s ease-out forwards;
+  will-change: transform, opacity;
+}
+
+.anim-blade-unfold {
+  animation: vfx-blade-unfold 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.anim-crest-drop {
+  animation: vfx-crest-drop 0.26s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
+  will-change: transform, opacity;
+}
+
+.anim-slam-left {
+  animation: vfx-slam-left 0.26s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+  will-change: transform, opacity;
+}
+
+.anim-slam-right {
+  animation: vfx-slam-right 0.26s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+  will-change: transform, opacity;
+}
+
+.anim-punch-center {
+  animation: vfx-punch-center 0.24s cubic-bezier(0.16, 1, 0.3, 1) 0.09s both;
+  will-change: transform, opacity;
+}
+
+.anim-stamp-slam {
+  animation: vfx-stamp-slam 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+  will-change: transform, opacity;
+}
+
+.anim-recoil-impact {
+  animation: vfx-recoil-impact 0.22s ease-out 0.1s both;
+  will-change: transform;
+}
+
+.anim-gate-open {
+  animation: vfx-gate-open 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* =========================================================
+   Time Out — Split-Lock Entry & Kinetic Visual Timer
+   ========================================================= */
+
+@keyframes vfx-timeout-drop-in {
+  0% {
+    transform: translate3d(0, 22%, 0) scaleX(0.84) scaleY(0.92);
+    opacity: 0;
+  }
+  65% {
+    transform: translate3d(0, -2%, 0) scaleX(1.01) scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scaleX(1) scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes vfx-timeout-rim-sweep {
+  0% {
+    transform: scaleX(0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes vfx-timeout-wave-bar {
+  0%, 100% {
+    transform: scaleY(0.42);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes vfx-timeout-radar-sweep {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  75% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.anim-timeout-entry {
+  animation: vfx-timeout-drop-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.anim-timeout-rim {
+  animation: vfx-timeout-rim-sweep 0.34s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
+  will-change: transform, opacity;
+}
+
+.anim-timeout-bar-1 {
+  animation: vfx-timeout-wave-bar 0.9s ease-in-out 0s infinite;
+  will-change: transform, opacity;
+}
+
+.anim-timeout-bar-2 {
+  animation: vfx-timeout-wave-bar 0.9s ease-in-out 0.18s infinite;
+  will-change: transform, opacity;
+}
+
+.anim-timeout-bar-3 {
+  animation: vfx-timeout-wave-bar 0.9s ease-in-out 0.36s infinite;
+  will-change: transform, opacity;
+}
+
+.anim-timeout-bar-4 {
+  animation: vfx-timeout-wave-bar 0.9s ease-in-out 0.54s infinite;
+  will-change: transform, opacity;
+}
+
+.anim-timeout-radar {
+  animation: vfx-timeout-radar-sweep 1.25s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes vfx-slide-drain-left {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+.anim-drain-left {
+  animation-name: vfx-slide-drain-left;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheen,
+  .hazard-stripes,
+  .anim-laser-split,
+  .anim-flash-pop,
+  .anim-blade-unfold,
+  .anim-crest-drop,
+  .anim-slam-left,
+  .anim-slam-right,
+  .anim-punch-center,
+  .anim-stamp-slam,
+  .anim-recoil-impact,
+  .anim-gate-open,
+  .anim-timeout-entry,
+  .anim-timeout-rim,
+  .anim-timeout-bar-1,
+  .anim-timeout-bar-2,
+  .anim-timeout-bar-3,
+  .anim-timeout-bar-4,
+  .anim-timeout-radar,
+  .anim-drain-left {
+    animation: none !important;
+  }
+}
