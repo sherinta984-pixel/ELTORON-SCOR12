@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import type { VfxTriggerType } from '../types/kabaddi';
+import type { VfxTriggerType } from '../raid/types/kabaddi';
 
 interface ThreeVfxCanvasProps {
   eventKey: string | null;
@@ -44,7 +44,6 @@ const PALETTES: Record<VfxTriggerType, { primary: number; bright: number }> = {
 export function ThreeVfxCanvas({ eventKey, triggerType }: ThreeVfxCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const triggerBurstRef = useRef<((type: VfxTriggerType) => void) | null>(null);
-  const lastTriggeredEventRef = useRef<string | null>(null);
   const activeModeRef = useRef<{ active: boolean; type: VfxTriggerType }>({
     active: Boolean(eventKey),
     type: triggerType,
@@ -68,8 +67,7 @@ export function ThreeVfxCanvas({ eventKey, triggerType }: ThreeVfxCanvasProps) {
       return;
     }
 
-    // Preserve full visual fidelity on high-DPI production outputs; capped to 1.5x to avoid oversized backing buffers.
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height, false);
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.style.width = '100%';
@@ -174,7 +172,7 @@ export function ThreeVfxCanvas({ eventKey, triggerType }: ThreeVfxCanvasProps) {
       if (activeModeRef.current.active) {
         rimLight.intensity += (18 - rimLight.intensity) * Math.min(1, dt * 10);
       } else {
-        rimLight.intensity = 0;
+        rimLight.intensity *= Math.pow(0.05, dt);
       }
 
       waves.forEach((w) => {
@@ -242,7 +240,7 @@ export function ThreeVfxCanvas({ eventKey, triggerType }: ThreeVfxCanvasProps) {
 
       renderer.render(scene, camera);
 
-      if (anythingVisible) {
+      if (anythingVisible || isActive) {
         animId = requestAnimationFrame(step);
       } else {
         running = false;
@@ -335,11 +333,9 @@ export function ThreeVfxCanvas({ eventKey, triggerType }: ThreeVfxCanvasProps) {
       active: Boolean(eventKey),
       type: triggerType,
     };
-    if (eventKey && eventKey !== lastTriggeredEventRef.current && triggerBurstRef.current) {
-      lastTriggeredEventRef.current = eventKey;
+    if (eventKey && triggerBurstRef.current) {
       triggerBurstRef.current(triggerType);
     }
-    if (!eventKey) lastTriggeredEventRef.current = null;
   }, [eventKey, triggerType]);
 
   return <div ref={hostRef} className="pointer-events-none h-full w-full" />;
