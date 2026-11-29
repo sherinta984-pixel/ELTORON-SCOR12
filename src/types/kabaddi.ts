@@ -1,88 +1,70 @@
-export type TeamId = 'A' | 'B';
+export type VfxTriggerType =
+  | 'do_or_die'
+  | 'super_tackle'
+  | 'timeout'
+  | 'last_5_min'
+  | 'last_4_min'
+  | 'last_3_min'
+  | 'last_2_min'
+  | 'last_1_min';
 
-export type MatchPhase =
-  | 'FIRST_HALF'
-  | 'HALF_TIME'
-  | 'SECOND_HALF'
-  | 'FULL_TIME'
-  | 'GOLDEN_RAID';
+export type OverlayPosition = 'bottom-center' | 'top-center' | 'bottom-left' | 'bottom-right';
 
-export type RaidActionType =
-  | 'TOUCH_1'
-  | 'TOUCH_2'
-  | 'SUPER_RAID_3'
-  | 'SUPER_RAID_4'
-  | 'BONUS_1'
-  | 'TOUCH_1_BONUS'
-  | 'TOUCH_2_BONUS'
-  | 'EMPTY_RAID'
-  | 'TACKLE'
-  | 'RAIDER_SELF_OUT'
-  | 'TECH_POINT_RAIDER'
-  | 'TECH_POINT_DEFENDER';
+export type PreviewBackdrop = 'match' | 'transparent' | 'chroma';
 
-export interface PointBreakdown {
-  raid: number;
-  tackle: number;
-  bonus: number;
-  allOut: number;
-  extra: number;
+export interface TriggerDurations {
+  do_or_die: number; // seconds, 0 means manual hold
+  super_tackle: number; // seconds, 0 means manual hold
+  timeout: number; // seconds, 0 means manual hold
+  last_5_min: number;
+  last_4_min: number;
+  last_3_min: number;
+  last_2_min: number;
+  last_1_min: number;
 }
 
-export interface TeamState {
-  id: TeamId;
-  name: string;
-  shortCode: string;
-  color: string;
-  score: number;
-  onMat: number; // 0 to 7 active players
-  emptyRaidStreak: number; // 0, 1, or 2 (at 2, current/next raid is Do-or-Die)
-  timeoutsLeft: number; // max 2 per half
-  reviewsLeft: number; // max 1 per half (or retained)
-  allOutsConceded: number;
-  allOutsInflicted: number;
-  breakdown: PointBreakdown;
+export interface OverlaySettings {
+  position: OverlayPosition;
+  scale: number; // percentage 80 - 125
+  soundEnabled: boolean;
+  durations: TriggerDurations;
 }
 
-export interface PlayLogEntry {
+export interface ActiveVfxEvent {
   id: string;
-  raidNumber: number;
-  phase: MatchPhase;
-  clockSecondsRemaining: number;
-  raidingTeam: TeamId;
-  scoringTeam: TeamId | null;
-  pointsAwarded: number;
-  allOutBonusAwarded: number;
-  label: string;
-  detail: string;
-  isDoOrDie: boolean;
-  isSuperTackle: boolean;
-  isAllOut: boolean;
-  scoreSnapshot: { A: number; B: number };
+  type: VfxTriggerType;
+  triggeredAt: number;
+  durationSec: number; // 0 = indefinite hold until cleared
 }
 
-export interface MatchConfig {
-  halfDurationSeconds: number;
-  raidDurationSeconds: number;
-  autoSwitchRaider: boolean;
+export type ObsConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
+
+export interface ObsScene {
+  sceneName: string;
+  sceneIndex: number;
 }
 
-export interface MatchSnapshot {
-  phase: MatchPhase;
-  matchClockSeconds: number;
-  raidClockSeconds: number;
-  raidingTeam: TeamId;
-  raidCount: number;
-  teams: {
-    A: TeamState;
-    B: TeamState;
-  };
-  logs: PlayLogEntry[];
+export interface ObsSceneItem {
+  sceneItemId: number;
+  sourceName: string;
+  sceneItemEnabled: boolean;
 }
 
-export interface MatchState extends MatchSnapshot {
-  config: MatchConfig;
-  isMatchClockRunning: boolean;
-  isRaidClockRunning: boolean;
-  undoStack: MatchSnapshot[];
+export interface TriggerObsAction {
+  broadcastCustomEvent: boolean;
+  switchScene: string; // '' = none
+  toggleSourceScene: string; // '' = none
+  toggleSourceId: number | null;
+  toggleSourceName: string;
+  autoHideSourceAfterTrigger: boolean;
+}
+
+export type TriggerObsBindings = Record<VfxTriggerType, TriggerObsAction>;
+
+export interface ObsConfig {
+  host: string;
+  port: number;
+  password: string;
+  autoConnect: boolean;
+  bindings: TriggerObsBindings;
 }
