@@ -7,6 +7,9 @@ contextBridge.exposeInMainWorld('kabaddiDesktop', {
   stopOverlayServer: () =>
     ipcRenderer.invoke('overlay:stop-server'),
 
+  updateOverlaySettings: (host, port, design, halfLabel) =>
+    ipcRenderer.invoke('overlay:update-settings', { host, port, design, halfLabel }),
+
   openRaidConsole: () =>
     ipcRenderer.invoke('app:open-raid-console'),
 
