@@ -539,24 +539,38 @@ body,
   background: transparent !important;
 }
 
+/* Shared responsive 16:9 stage for every scoreboard design. It letterboxes
+   on non-16:9 Browser Sources and always keeps the graphic at frame centre. */
 .overlay-viewport {
   position: fixed;
   inset: 0;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   width: 100vw;
   height: 100vh;
-  padding: 1.5vh 2vw 0;
+  padding: 0;
   overflow: hidden;
-  background: transparent;
+  background: transparent !important;
   pointer-events: none;
 }
 
 .overlay-frame {
-  width: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(96vw, 170.6667vh);
   max-width: 1840px;
-  margin: 0 auto;
+  max-height: 96vh;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  margin: auto;
+  overflow: visible;
+}
+
+.overlay-frame > * {
+  flex: 0 0 auto;
 }
 
 
