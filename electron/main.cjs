@@ -341,7 +341,7 @@ function createLocalServer() {
       response.writeHead(200, {
         'Content-Type': compressedSvg ? 'image/svg+xml' : (MIME_TYPES[extension] || 'application/octet-stream'),
         ...(compressedSvg ? { 'Content-Encoding': 'gzip' } : {}),
-        'Cache-Control': extension === '.html' ? 'no-store' : 'public, max-age=3600',
+        'Cache-Control': (extension === '.html' || compressedSvg) ? 'no-store' : 'public, max-age=3600',
         'Access-Control-Allow-Origin': '*',
         ...(extension === '.vb' ? { 'Content-Disposition': `attachment; filename="${path.basename(targetPath)}"` } : {}),
       });
