@@ -34,9 +34,49 @@ function getDistDirectory() {
   return path.join(app.getAppPath(), 'dist');
 }
 
+const OVERLAY_DESIGNS = new Set([
+  'exact', 'turbo', 'velocity-v16', 'half-glass', 'turbo-v3', 'velocity-v15',
+]);
+
+function getDefaultOverlaySettings() {
+  return { design: 'velocity-v16', halfLabel: '1ST HALF', host: '127.0.0.1', port: 8765 };
+}
+
+function broadcastOverlaySettings() {
+  const payload = 'data: ' + JSON.stringify(globalThis.__kabaddiOverlaySettings) + '\n\n';
+  for (const client of globalThis.__kabaddiOverlaySettingsClients || []) {
+    try { client.write(payload); } catch { globalThis.__kabaddiOverlaySettingsClients.delete(client); }
+  }
+}
+
+function isValidHost(host) {
+  return (
+    typeof host === 'string' &&
+    host.length > 0 &&
+    host.length <= 253 &&
+    /^[a-zA-Z0-9.-]+$/.test(host) &&
+    !host.includes('..')
+  );
+}
+
+function applyOverlaySettings(input = {}) {
+  const current = globalThis.__kabaddiOverlaySettings || getDefaultOverlaySettings();
+  const next = { ...current };
+  if (OVERLAY_DESIGNS.has(input.design)) next.design = input.design;
+  if (typeof input.halfLabel === 'string') next.halfLabel = input.halfLabel.trim().slice(0, 24) || ' ';
+  if (isValidHost(input.host)) next.host = input.host.trim();
+  const nextPort = Number(input.port);
+  if (Number.isInteger(nextPort) && nextPort >= 1 && nextPort <= 65535) next.port = nextPort;
+  globalThis.__kabaddiOverlaySettings = next;
+  broadcastOverlaySettings();
+  return next;
+}
+
 function createLocalServer() {
   const distDirectory = path.resolve(getDistDirectory());
   if (!globalThis.__kabaddiRaidClients) globalThis.__kabaddiRaidClients = new Set();
+  if (!globalThis.__kabaddiOverlaySettingsClients) globalThis.__kabaddiOverlaySettingsClients = new Set();
+  if (!globalThis.__kabaddiOverlaySettings) globalThis.__kabaddiOverlaySettings = getDefaultOverlaySettings();
   if (!globalThis.__kabaddiRaidSettings) globalThis.__kabaddiRaidSettings = {
     position: 'bottom-center',
     scale: 100,
@@ -57,6 +97,33 @@ function createLocalServer() {
       return;
     }
 
+
+
+    if (pathname === '/api/overlay/settings' && request.method === 'GET') {
+      response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      response.end(JSON.stringify(globalThis.__kabaddiOverlaySettings || getDefaultOverlaySettings()));
+      return;
+    }
+
+    if (pathname === '/api/overlay/events') {
+      response.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+      });
+      response.write('retry: 1000\n\n');
+      if (!globalThis.__kabaddiOverlaySettingsClients) globalThis.__kabaddiOverlaySettingsClients = new Set();
+      globalThis.__kabaddiOverlaySettingsClients.add(response);
+      response.write('data: ' + JSON.stringify(globalThis.__kabaddiOverlaySettings || getDefaultOverlaySettings()) + '\n\n');
+      const heartbeat = setInterval(() => {
+        try { response.write(': keepalive\n\n'); } catch { clearInterval(heartbeat); }
+      }, 20000);
+      response.on('close', () => {
+        clearInterval(heartbeat);
+        globalThis.__kabaddiOverlaySettingsClients?.delete(response);
+      });
+      return;
+    }
 
     if (pathname === '/api/raid/health') {
       response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -251,7 +318,9 @@ function createLocalServer() {
         ? 'index.html'
         : pathname.replace(/^\/+/, '');
 
-    const targetPath = path.resolve(distDirectory, relativePath);
+    const compressedSvg = pathname.startsWith('/scoreboard-layouts/') && pathname.endsWith('.svg');
+    const requestedPath = path.resolve(distDirectory, relativePath);
+    const targetPath = compressedSvg ? requestedPath + '.gz' : requestedPath;
     if (targetPath !== distDirectory && !targetPath.startsWith(distDirectory + path.sep)) {
       response.writeHead(403);
       response.end('Forbidden');
@@ -270,7 +339,8 @@ function createLocalServer() {
 
       const extension = path.extname(targetPath).toLowerCase();
       response.writeHead(200, {
-        'Content-Type': MIME_TYPES[extension] || 'application/octet-stream',
+        'Content-Type': compressedSvg ? 'image/svg+xml' : (MIME_TYPES[extension] || 'application/octet-stream'),
+        ...(compressedSvg ? { 'Content-Encoding': 'gzip' } : {}),
         'Cache-Control': extension === '.html' ? 'no-store' : 'public, max-age=3600',
         'Access-Control-Allow-Origin': '*',
         ...(extension === '.vb' ? { 'Content-Disposition': `attachment; filename="${path.basename(targetPath)}"` } : {}),
@@ -437,16 +507,6 @@ function createTray() {
   tray.on('click', showControlWindow);
 }
 
-function isValidHost(host) {
-  return (
-    typeof host === 'string' &&
-    host.length > 0 &&
-    host.length <= 253 &&
-    /^[a-zA-Z0-9.-]+$/.test(host) &&
-    !host.includes('..')
-  );
-}
-
 ipcMain.handle('overlay:start-server', async (_event, payload) => {
   const host = typeof payload?.host === 'string' ? payload.host.trim() : '';
   const port = Number(payload?.port);
@@ -460,14 +520,9 @@ ipcMain.handle('overlay:start-server', async (_event, payload) => {
 
   try {
     const serverPort = await ensureLocalServer();
-    const sourceUrl = new URL('/overlay', `http://127.0.0.1:${serverPort}`);
+    applyOverlaySettings({ host, port, design: payload?.design, halfLabel: payload?.halfLabel });
+    const sourceUrl = new URL('/overlay', 'http://127.0.0.1:' + serverPort);
     sourceUrl.searchParams.set('overlay', '1');
-    sourceUrl.searchParams.set('host', host);
-    sourceUrl.searchParams.set('port', String(port));
-    const selectedDesign = payload?.design === 'turbo' ? 'turbo' : 'exact';
-    sourceUrl.searchParams.set('design', selectedDesign);
-    const halfLabel = typeof payload?.halfLabel === 'string' ? payload.halfLabel.slice(0, 18) : '1ST HALF';
-    sourceUrl.searchParams.set('halfLabel', halfLabel);
 
     if (tray) tray.setToolTip('Kabaddi Scoreboard Overlay — OBS source ready');
     return {
@@ -481,6 +536,21 @@ ipcMain.handle('overlay:start-server', async (_event, payload) => {
       ok: false,
       message: error instanceof Error ? error.message : 'Could not start local overlay server.',
     };
+  }
+});
+
+ipcMain.handle('overlay:update-settings', async (_event, payload) => {
+  try {
+    await ensureLocalServer();
+    const settings = applyOverlaySettings({
+      host: typeof payload?.host === 'string' ? payload.host.trim() : '',
+      port: payload?.port,
+      design: payload?.design,
+      halfLabel: typeof payload?.halfLabel === 'string' ? payload.halfLabel : undefined,
+    });
+    return { ok: true, settings, message: 'Live overlay settings updated. The Browser Source URL stays the same.' };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : 'Could not update live overlay settings.' };
   }
 });
 
