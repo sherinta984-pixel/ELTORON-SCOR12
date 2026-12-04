@@ -524,12 +524,12 @@ ipcMain.handle('overlay:start-server', async (_event, payload) => {
     const sourceUrl = new URL('/overlay', 'http://127.0.0.1:' + serverPort);
     sourceUrl.searchParams.set('overlay', '1');
 
-    if (tray) tray.setToolTip('Kabaddi Scoreboard Overlay — OBS source ready');
+    if (tray) tray.setToolTip('Kabaddi Scoreboard Overlay — OBS / vMix source ready');
     return {
       ok: true,
       url: sourceUrl.toString(),
       serverPort,
-      message: 'Local overlay server is running. Add the URL as an OBS Browser Source.',
+      message: 'Local overlay server is running. Add the URL as an OBS or vMix Browser Source.',
     };
   } catch (error) {
     return {
