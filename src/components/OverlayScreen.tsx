@@ -138,7 +138,7 @@ function SvgLayoutOverlay({
       onLoad={() => setReady(true)}
       allow="autoplay"
       style={{
-        position: 'fixed',
+        position: 'absolute',
         inset: 0,
         width: '100%',
         height: '100%',
@@ -381,7 +381,13 @@ export function OverlayScreen() {
   ]);
 
   if (isSvgLayout(design)) {
-    return <SvgLayoutOverlay key={design} layout={design} data={svgData} command={svgCommand} />;
+    return (
+      <main className="overlay-viewport overlay-design-svg" aria-label="Kabaddi scoreboard overlay">
+        <div className="overlay-frame">
+          <SvgLayoutOverlay key={design} layout={design} data={svgData} command={svgCommand} />
+        </div>
+      </main>
+    );
   }
 
   return (
