@@ -11,7 +11,7 @@ import {
   Wifi,
 } from 'lucide-react';
 
-type OverlayDesign = 'exact' | 'turbo';
+type OverlayDesign = 'exact' | 'turbo' | 'velocity-v16' | 'half-glass' | 'turbo-v3' | 'velocity-v15';
 
 const HOST_STORAGE_KEY = 'kabaddi-overlay-controller-host';
 const PORT_STORAGE_KEY = 'kabaddi-overlay-controller-port';
@@ -51,7 +51,8 @@ export function DesktopSetup() {
   });
   const [design, setDesign] = useState<OverlayDesign>(() => {
     try {
-      return localStorage.getItem(DESIGN_STORAGE_KEY) === 'turbo' ? 'turbo' : 'exact';
+      const saved = localStorage.getItem(DESIGN_STORAGE_KEY) as OverlayDesign | null;
+      return saved && ['exact', 'turbo', 'velocity-v16', 'half-glass', 'turbo-v3', 'velocity-v15'].includes(saved) ? saved : 'velocity-v16';
     } catch {
       return 'exact';
     }
@@ -71,6 +72,46 @@ export function DesktopSetup() {
     return () => unsubscribe?.();
   }, []);
 
+  // Push layout and period changes to the active Browser Source without changing its URL.
+  useEffect(() => {
+    if (!serverRunning || !window.kabaddiDesktop) return;
+
+    const cleanHost = host.trim();
+    const cleanPort = Number(port);
+    const cleanLabel = halfLabel.trim();
+    if (
+      !cleanHost ||
+      !/^[a-zA-Z0-9.-]+$/.test(cleanHost) ||
+      cleanHost.includes('..') ||
+      !Number.isInteger(cleanPort) ||
+      cleanPort < 1 ||
+      cleanPort > 65535 ||
+      cleanLabel.length > 24
+    ) return;
+
+    const timer = window.setTimeout(() => {
+      void window.kabaddiDesktop?.updateOverlaySettings(cleanHost, cleanPort, design, cleanLabel)
+        .then((result) => {
+          if (result.ok) {
+            try {
+              localStorage.setItem(HOST_STORAGE_KEY, cleanHost);
+              localStorage.setItem(PORT_STORAGE_KEY, String(cleanPort));
+              localStorage.setItem(HALF_LABEL_STORAGE_KEY, cleanLabel);
+              localStorage.setItem(DESIGN_STORAGE_KEY, design);
+            } catch {
+              // Live settings still apply for this session.
+            }
+            setNotice('Live overlay updated. Keep the same Browser Source URL.');
+          } else {
+            setError(result.message || 'Could not update the live overlay.');
+          }
+        })
+        .catch((err) => setError(err instanceof Error ? err.message : 'Could not update the live overlay.'));
+    }, 220);
+
+    return () => window.clearTimeout(timer);
+  }, [serverRunning, host, port, design, halfLabel]);
+
   const startServer = async () => {
     const cleanHost = host.trim();
     const cleanPort = Number(port);
@@ -88,7 +129,7 @@ export function DesktopSetup() {
       setError('Port must be a number between 1 and 65535.');
       return;
     }
-    if (cleanLabel.length > 18) {
+    if (cleanLabel.length > 24) {
       setError('Half-time label must be 18 characters or fewer.');
       return;
     }
@@ -233,12 +274,16 @@ export function DesktopSetup() {
             value={design}
             onChange={(event) => setDesign(event.target.value as OverlayDesign)}
           >
-            <option value="exact">Design 1 — SV MEDIA Cyber Armour</option>
-            <option value="turbo">Design 2 — Turbo Crystal · vMix controls</option>
+            <option value="velocity-v16">Design 1 — Kabaddi Velocity v16 (Latest)</option>
+            <option value="half-glass">Design 2 — Half Glass Effect</option>
+            <option value="turbo-v3">Design 3 — Turbo V3 · Reference Center</option>
+            <option value="velocity-v15">Design 4 — Kabaddi Velocity v15</option>
+            <option value="exact">Design 5 — SV MEDIA Cyber Armour (Classic)</option>
+            <option value="turbo">Design 6 — Turbo Crystal (Classic)</option>
           </select>
           <p className="field-help">
-            Design 1 keeps its original animation and layout. Design 2 adds its own mechanical reveal,
-            player counters and vMix key controls.
+            Switch between all six layouts at any time. Velocity v16 is the latest build; Half Glass,
+            Turbo V3 and Velocity v15 use the supplied SVG designs. The selected layout changes live in vMix.
           </p>
 
           <label className="field-label" htmlFor="half-time-label">Half-time / period label</label>
@@ -253,12 +298,17 @@ export function DesktopSetup() {
             onChange={(event) => setHalfLabel(event.target.value)}
           />
           <p className="field-help">
-            This label appears on the selected design. Enter text such as 1ST HALF, 2ND HALF,
-            QUARTER 1 or FINAL.
+            Change this during the match (for example, 1ST HALF to 2ND HALF). The current overlay updates
+            automatically—no need to regenerate or copy the Browser Source URL again.
           </p>
 
           {error && <div className="error-message" role="alert">{error}</div>}
           {notice && <div className="connection-status"><Wifi size={17} /><span>{notice}</span></div>}
+
+          <p className="field-help">
+            <strong>Live switching:</strong> copy the Browser Source URL once. Layout and half/period changes are
+            sent to the running overlay automatically; do not remove and re-add the source in vMix.
+          </p>
 
           <div className="action-row">
             <button
@@ -299,11 +349,11 @@ export function DesktopSetup() {
           )}
         </section>
 
-        {design === 'turbo' && (
+        {['turbo', 'velocity-v16', 'turbo-v3', 'velocity-v15'].includes(design) && (
           <section className="setup-card vmix-card">
             <div className="section-heading">
               <div>
-                <p className="eyebrow">DESIGN 2 ONLY</p>
+                <p className="eyebrow">VMIX-CONTROL-READY LAYOUTS</p>
                 <h2>vMix animation & player controls</h2>
               </div>
               <Monitor size={21} className="muted-icon" />
@@ -312,7 +362,7 @@ export function DesktopSetup() {
             <p className="field-help vmix-intro">
               Download these six VB.NET scripts, add each one under vMix Settings → Scripting,
               then create a Shortcut with Function <strong>ScriptStart</strong> and assign a key.
-              The four player scripts affect only the Turbo design and keep each count between 0 and 7.
+              The player scripts work with Velocity v16, Turbo V3, Velocity v15 and classic Turbo; counts stay between 0 and 7.
             </p>
 
             <div className="vmix-script-group">
@@ -376,8 +426,7 @@ export function DesktopSetup() {
 
             <div className="tip-box">
               <Info size={17} />
-              <p>Use Design 2 in the selector and start the service before triggering vMix shortcuts.
-              Design 1 does not listen for these vMix commands. vMix VB.NET Scripting is available in
+              <p>Select a vMix-control-ready layout and start the service before triggering vMix shortcuts. Half Glass and Cyber Armour do not show player-count controls. vMix VB.NET Scripting is available in
               vMix 4K and Pro editions.</p>
             </div>
           </section>
@@ -415,7 +464,7 @@ export function DesktopSetup() {
           <ol className="steps-list">
             <li><span>1</span><p>Start your existing Python Kabaddi scoreboard on the operator computer.</p></li>
             <li><span>2</span><p>Enter its IP address above, keep port <strong>8765</strong>, choose a design and click <strong>Start Overlay Service</strong>.</p></li>
-            <li><span>3</span><p>Copy the generated URL and add a <strong>Browser Source</strong> in OBS. Paste the URL.</p></li>
+            <li><span>3</span><p>Copy the Browser Source URL once and add it in OBS or vMix. Keep that same source for the whole match.</p></li>
             <li><span>4</span><p>Set Browser Source dimensions to <strong>1920 × 1080</strong> and keep its background transparent.</p></li>
           </ol>
           <div className="tip-box">
