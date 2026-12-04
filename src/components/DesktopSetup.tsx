@@ -54,7 +54,7 @@ export function DesktopSetup() {
       const saved = localStorage.getItem(DESIGN_STORAGE_KEY) as OverlayDesign | null;
       return saved && ['exact', 'turbo', 'velocity-v16', 'half-glass', 'turbo-v3', 'velocity-v15'].includes(saved) ? saved : 'velocity-v16';
     } catch {
-      return 'exact';
+      return 'velocity-v16';
     }
   });
   const [serverRunning, setServerRunning] = useState(false);
@@ -130,7 +130,7 @@ export function DesktopSetup() {
       return;
     }
     if (cleanLabel.length > 24) {
-      setError('Half-time label must be 18 characters or fewer.');
+      setError('Half-time label must be 24 characters or fewer.');
       return;
     }
 
@@ -220,7 +220,7 @@ export function DesktopSetup() {
           <div>
             <p className="eyebrow">SV MEDIA · BROADCAST TOOLS</p>
             <h1>Kabaddi Scoreboard Overlay</h1>
-            <p className="header-subtitle">A background service for your OBS Browser Source.</p>
+            <p className="header-subtitle">A shared local overlay service for OBS and vMix Browser Sources.</p>
           </div>
         </header>
 
@@ -291,7 +291,7 @@ export function DesktopSetup() {
             id="half-time-label"
             className="setup-input"
             type="text"
-            maxLength={18}
+            maxLength={24}
             autoComplete="off"
             placeholder="1ST HALF, 2ND HALF, FINAL"
             value={halfLabel}
@@ -318,14 +318,14 @@ export function DesktopSetup() {
               disabled={busy}
             >
               <Server size={17} />
-              {busy ? 'Starting…' : serverRunning ? 'Update Settings / Refresh URL' : 'Start Overlay Service'}
+              {busy ? 'Starting…' : serverRunning ? 'Apply Connection Settings' : 'Start Overlay Service'}
             </button>
             <button
               className="secondary-action"
               type="button"
               onClick={() => void stopServer()}
               disabled={busy || !serverRunning}
-              title="Stop the local OBS Browser Source server"
+              title="Stop the local OBS / vMix Browser Source server"
             >
               <Square size={15} /> Stop
             </button>
@@ -334,16 +334,16 @@ export function DesktopSetup() {
           {sourceUrl && (
             <div className="browser-url-panel">
               <div className="browser-url-heading">
-                <span>OBS BROWSER SOURCE URL</span>
+                <span>BROWSER SOURCE URL</span>
                 <span className="url-ready"><CheckCircle2 size={13} /> READY</span>
               </div>
               <div className="browser-url-value">{sourceUrl}</div>
               <button
                 className="copy-url-button"
                 type="button"
-                onClick={() => void copyText(sourceUrl, 'OBS Browser Source URL copied.')}
+                onClick={() => void copyText(sourceUrl, 'Browser Source URL copied.')}
               >
-                <Copy size={15} /> Copy OBS URL
+                <Copy size={15} /> Copy URL
               </button>
             </div>
           )}
@@ -456,7 +456,7 @@ export function DesktopSetup() {
         <section className="setup-card howto-card">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">OBS STUDIO</p>
+              <p className="eyebrow">OBS STUDIO · VMIX</p>
               <h2>Use it in your stream</h2>
             </div>
             <Monitor size={21} className="muted-icon" />
@@ -469,7 +469,7 @@ export function DesktopSetup() {
           </ol>
           <div className="tip-box">
             <Info size={17} />
-            <p>The graphic appears inside OBS only, not over your Windows desktop. Close this settings window to send the app to the system tray; the local server will keep running.</p>
+            <p>The scoreboard appears inside your OBS or vMix Browser Source, not over your Windows desktop. Close this settings window to send the app to the system tray; the local server will keep running.</p>
           </div>
         </section>
 
