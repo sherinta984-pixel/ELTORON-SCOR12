@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExactScoreboard } from './ExactScoreboard';
 import { BroadcastBug } from './BroadcastBug';
 import { INITIAL_SCOREBOARD_STATE } from '../data/presets';
@@ -77,15 +77,125 @@ function parseRaidingTeam(value: unknown): RaidingTeam | null {
   return null;
 }
 
+
+type OverlayDesign = 'exact' | 'turbo' | 'velocity-v16' | 'half-glass' | 'turbo-v3' | 'velocity-v15';
+type SvgLayoutName = 'velocity-v16' | 'half-glass' | 'turbo-v3' | 'velocity-v15';
+type LiveOverlaySettings = { design: OverlayDesign; halfLabel: string; host: string; port: string };
+type SvgOverlayData = {
+  teamA: string;
+  teamB: string;
+  scoreA: number;
+  scoreB: number;
+  raidTime: number;
+  half: string;
+  playersA: number;
+  playersB: number;
+};
+type SvgAnimationCommand = { command: 'IN' | 'OUT'; sequence: number };
+
+function isOverlayDesign(value: unknown): value is OverlayDesign {
+  return typeof value === 'string' &&
+    ['exact', 'turbo', 'velocity-v16', 'half-glass', 'turbo-v3', 'velocity-v15'].includes(value);
+}
+
+function isSvgLayout(value: OverlayDesign): value is SvgLayoutName {
+  return value === 'velocity-v16' || value === 'half-glass' || value === 'turbo-v3' || value === 'velocity-v15';
+}
+
+function SvgLayoutOverlay({
+  layout,
+  data,
+  command,
+}: {
+  layout: SvgLayoutName;
+  data: SvgOverlayData;
+  command: SvgAnimationCommand | null;
+}) {
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (!ready) return;
+    frameRef.current?.contentWindow?.postMessage(
+      { type: 'kabaddi-scoreboard:update', data },
+      window.location.origin,
+    );
+  }, [ready, data]);
+
+  useEffect(() => {
+    if (!ready || !command) return;
+    frameRef.current?.contentWindow?.postMessage(
+      { type: 'kabaddi-scoreboard:command', command: command.command },
+      window.location.origin,
+    );
+  }, [ready, command]);
+
+  return (
+    <iframe
+      ref={frameRef}
+      title="Kabaddi scoreboard live SVG layout"
+      src={'/scoreboard-layouts/' + layout + '.svg'}
+      onLoad={() => setReady(true)}
+      allow="autoplay"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        border: 0,
+        display: 'block',
+        background: 'transparent',
+      }}
+    />
+  );
+}
+
 export function OverlayScreen() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
-  const design = params.get('design') === 'turbo' ? 'turbo' : 'exact';
-  const halfLabel = params.get('halfLabel') ?? '1ST HALF';
-  const host = (params.get('host') || '127.0.0.1').trim();
-  const port = (params.get('port') || '8765').trim();
+  const [liveSettings, setLiveSettings] = useState<LiveOverlaySettings>(() => ({
+    design: isOverlayDesign(params.get('design')) ? params.get('design') as OverlayDesign : 'velocity-v16',
+    halfLabel: params.get('halfLabel') || '1ST HALF',
+    host: (params.get('host') || '127.0.0.1').trim(),
+    port: (params.get('port') || '8765').trim(),
+  }));
+
+  useEffect(() => {
+    let active = true;
+    const applySettings = (value: unknown) => {
+      if (!value || typeof value !== 'object') return;
+      const data = value as Record<string, unknown>;
+      setLiveSettings((current) => ({
+        design: isOverlayDesign(data.design) ? data.design : current.design,
+        halfLabel: typeof data.halfLabel === 'string' ? data.halfLabel : current.halfLabel,
+        host: typeof data.host === 'string' && data.host.trim() ? data.host.trim() : current.host,
+        port: Number.isInteger(Number(data.port)) && Number(data.port) > 0 ? String(data.port) : current.port,
+      }));
+    };
+
+    fetch('/api/overlay/settings', { cache: 'no-store' })
+      .then((response) => response.ok ? response.json() : null)
+      .then((value) => { if (active) applySettings(value); })
+      .catch(() => { /* URL defaults preserve compatibility with older sources. */ });
+
+    const events = new EventSource('/api/overlay/events');
+    events.onmessage = (event) => {
+      try { applySettings(JSON.parse(event.data)); } catch { /* Ignore malformed settings. */ }
+    };
+
+    return () => {
+      active = false;
+      events.close();
+    };
+  }, []);
+
+  const design = liveSettings.design;
+  const halfLabel = liveSettings.halfLabel;
+  const host = liveSettings.host;
+  const port = liveSettings.port;
+
   const websocketUrl = useMemo(() => {
     const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    return `${protocol}://${host}:${port}`;
+    return protocol + '://' + host + ':' + port;
   }, [host, port]);
 
   const [scoreboard, setScoreboard] = useState<ScoreboardState>(() => ({
@@ -103,17 +213,17 @@ export function OverlayScreen() {
     },
     center: {
       ...INITIAL_SCOREBOARD_STATE.center,
-      topCrownText: halfLabel,
+      topCrownText: params.get('halfLabel') || '1ST HALF',
       centerSubText: '',
       bottomBaseText: '',
     },
   }));
 
-  // These four player-count commands and the IN/OUT animation are Turbo-only.
   const [teamAPlayers, setTeamAPlayers] = useState(7);
   const [teamBPlayers, setTeamBPlayers] = useState(7);
   const [animationCycle, setAnimationCycle] = useState(0);
   const [animationCommand, setAnimationCommand] = useState<'IN' | 'OUT'>('IN');
+  const [svgCommand, setSvgCommand] = useState<SvgAnimationCommand | null>(null);
 
   useEffect(() => {
     let socket: WebSocket | null = null;
@@ -122,7 +232,6 @@ export function OverlayScreen() {
 
     const connect = () => {
       if (stopped) return;
-
       try {
         socket = new WebSocket(websocketUrl);
       } catch (error) {
@@ -131,34 +240,23 @@ export function OverlayScreen() {
         return;
       }
 
-      socket.onopen = () => {
-        console.info('Connected to Kabaddi controller:', websocketUrl);
-      };
-
+      socket.onopen = () => console.info('Connected to Kabaddi controller:', websocketUrl);
       socket.onmessage = (event: MessageEvent<string>) => {
         try {
           const data = JSON.parse(event.data) as ControllerMessage;
-
           setScoreboard((current) => {
             const timer = parseTimer(data.timer);
             const raider = parseRaidingTeam(data.raiding_team);
-
             return {
               ...current,
               left: {
                 ...current.left,
-                name:
-                  typeof data.team1_name === 'string'
-                    ? data.team1_name
-                    : current.left.name,
+                name: typeof data.team1_name === 'string' ? data.team1_name : current.left.name,
                 score: parseNumber(data.team1_score, current.left.score),
               },
               right: {
                 ...current.right,
-                name:
-                  typeof data.team2_name === 'string'
-                    ? data.team2_name
-                    : current.right.name,
+                name: typeof data.team2_name === 'string' ? data.team2_name : current.right.name,
                 score: parseNumber(data.team2_score, current.right.score),
               },
               clock: {
@@ -176,14 +274,12 @@ export function OverlayScreen() {
           console.error('Invalid data received from Kabaddi controller:', error);
         }
       };
-
       socket.onclose = () => {
         if (!stopped) reconnectTimer = window.setTimeout(connect, 2000);
       };
     };
 
     connect();
-
     return () => {
       stopped = true;
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
@@ -192,18 +288,22 @@ export function OverlayScreen() {
   }, [host, port, websocketUrl]);
 
   useEffect(() => {
-    // Do not attach any vMix command listeners to Design 1.
-    if (design !== 'turbo') return;
+    // Classic Cyber Armour keeps its existing controls; all other styles receive vMix commands.
+    if (design === 'exact') return;
 
     const applyCommand = (command: VmixCommand) => {
       switch (command) {
         case 'IN':
-          setAnimationCommand('IN');
-          // Remount only the Turbo graphic so its original mechanical intro replays.
-          setAnimationCycle((cycle) => cycle + 1);
+          if (design === 'turbo') {
+            setAnimationCommand('IN');
+            setAnimationCycle((cycle) => cycle + 1);
+          } else {
+            setSvgCommand((current) => ({ command: 'IN', sequence: (current?.sequence || 0) + 1 }));
+          }
           break;
         case 'OUT':
-          setAnimationCommand('OUT');
+          if (design === 'turbo') setAnimationCommand('OUT');
+          else setSvgCommand((current) => ({ command: 'OUT', sequence: (current?.sequence || 0) + 1 }));
           break;
         case 'TEAM_A_MINUS':
           setTeamAPlayers((count) => Math.max(0, count - 1));
@@ -231,14 +331,11 @@ export function OverlayScreen() {
           payload.command === 'TEAM_A_PLUS' ||
           payload.command === 'TEAM_B_MINUS' ||
           payload.command === 'TEAM_B_PLUS'
-        ) {
-          applyCommand(payload.command);
-        }
+        ) applyCommand(payload.command);
       } catch {
-        // Ignore malformed vMix event messages.
+        // Ignore malformed vMix command messages.
       }
     };
-
     return () => events.close();
   }, [design]);
 
@@ -251,43 +348,44 @@ export function OverlayScreen() {
   }, [design, halfLabel]);
 
   const phase: MatchPhase =
-    halfLabel.toUpperCase().includes('2ND') ||
-    halfLabel.toUpperCase().includes('SECOND')
+    halfLabel.toUpperCase().includes('2ND') || halfLabel.toUpperCase().includes('SECOND')
       ? 'SECOND_HALF'
       : 'FIRST_HALF';
 
   const teamA: TeamState = {
-    id: 'A',
-    name: scoreboard.left.name,
-    shortCode: scoreboard.left.name.slice(0, 3).toUpperCase(),
-    color: '#E52C40',
-    score: scoreboard.left.score,
-    onMat: teamAPlayers,
-    emptyRaidStreak: 0,
-    timeoutsLeft: 0,
-    reviewsLeft: 0,
-    allOutsConceded: 0,
-    allOutsInflicted: 0,
+    id: 'A', name: scoreboard.left.name, shortCode: scoreboard.left.name.slice(0, 3).toUpperCase(),
+    color: '#E52C40', score: scoreboard.left.score, onMat: teamAPlayers,
+    emptyRaidStreak: 0, timeoutsLeft: 0, reviewsLeft: 0, allOutsConceded: 0, allOutsInflicted: 0,
+    breakdown: { raid: 0, tackle: 0, bonus: 0, allOut: 0, extra: 0 },
+  };
+  const teamB: TeamState = {
+    id: 'B', name: scoreboard.right.name, shortCode: scoreboard.right.name.slice(0, 3).toUpperCase(),
+    color: '#287CDB', score: scoreboard.right.score, onMat: teamBPlayers,
+    emptyRaidStreak: 0, timeoutsLeft: 0, reviewsLeft: 0, allOutsConceded: 0, allOutsInflicted: 0,
     breakdown: { raid: 0, tackle: 0, bonus: 0, allOut: 0, extra: 0 },
   };
 
-  const teamB: TeamState = {
-    id: 'B',
-    name: scoreboard.right.name,
-    shortCode: scoreboard.right.name.slice(0, 3).toUpperCase(),
-    color: '#287CDB',
-    score: scoreboard.right.score,
-    onMat: teamBPlayers,
-    emptyRaidStreak: 0,
-    timeoutsLeft: 0,
-    reviewsLeft: 0,
-    allOutsConceded: 0,
-    allOutsInflicted: 0,
-    breakdown: { raid: 0, tackle: 0, bonus: 0, allOut: 0, extra: 0 },
-  };
+  const svgData = useMemo<SvgOverlayData>(() => ({
+    teamA: scoreboard.left.name,
+    teamB: scoreboard.right.name,
+    scoreA: scoreboard.left.score,
+    scoreB: scoreboard.right.score,
+    raidTime: Math.max(0, Math.floor(scoreboard.clock.seconds)),
+    half: halfLabel,
+    playersA: teamAPlayers,
+    playersB: teamBPlayers,
+  }), [
+    scoreboard.left.name, scoreboard.left.score,
+    scoreboard.right.name, scoreboard.right.score,
+    scoreboard.clock.seconds, halfLabel, teamAPlayers, teamBPlayers,
+  ]);
+
+  if (isSvgLayout(design)) {
+    return <SvgLayoutOverlay key={design} layout={design} data={svgData} command={svgCommand} />;
+  }
 
   return (
-    <main className={`overlay-viewport overlay-design-${design}`} aria-label="Kabaddi scoreboard overlay">
+    <main className={'overlay-viewport overlay-design-' + design} aria-label="Kabaddi scoreboard overlay">
       <div className="overlay-frame">
         {design === 'turbo' ? (
           <BroadcastBug
