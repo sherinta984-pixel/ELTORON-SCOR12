@@ -8,84 +8,153 @@ type LastMinuteKey = Extract<
   'last_5_min' | 'last_4_min' | 'last_3_min' | 'last_2_min' | 'last_1_min'
 >;
 
+interface DoOrDieTheme {
+  accentHex: string;
+  tileGradient: string;
+  tileTextColor: string;
+  underlayGradient: string;
+  wipeColor: string;
+  hairlineGradient: string;
+  barGradient: string;
+}
+
+const DO_OR_DIE_THEMES: DoOrDieTheme[] = [
+  {
+    // Acid Volt / Cyber Lime
+    accentHex: '#bef264',
+    tileGradient: 'linear-gradient(150deg, #ecfccb 0%, #bef264 45%, #84cc16 100%)',
+    tileTextColor: '#09090b',
+    underlayGradient: 'linear-gradient(135deg, #bef264 0%, #65a30d 100%)',
+    wipeColor: 'rgba(163, 230, 53, 0.18)',
+    hairlineGradient: 'linear-gradient(90deg, rgba(190,242,100,0.85) 0%, rgba(132,204,22,0.12) 100%)',
+    barGradient: 'from-lime-400 via-lime-300 to-white',
+  },
+  {
+    // Electric Cyan / Ice Pulse
+    accentHex: '#38bdf8',
+    tileGradient: 'linear-gradient(150deg, #e0f2fe 0%, #67e8f9 45%, #0284c7 100%)',
+    tileTextColor: '#09090b',
+    underlayGradient: 'linear-gradient(135deg, #67e8f9 0%, #0284c7 100%)',
+    wipeColor: 'rgba(56, 189, 248, 0.18)',
+    hairlineGradient: 'linear-gradient(90deg, rgba(103,232,249,0.85) 0%, rgba(2,132,199,0.12) 100%)',
+    barGradient: 'from-cyan-400 via-sky-300 to-white',
+  },
+  {
+    // Hot Berry / Electric Magenta
+    accentHex: '#fb7185',
+    tileGradient: 'linear-gradient(150deg, #fbcfe8 0%, #f472b6 45%, #e11d48 100%)',
+    tileTextColor: '#ffffff',
+    underlayGradient: 'linear-gradient(135deg, #f472b6 0%, #e11d48 100%)',
+    wipeColor: 'rgba(244, 63, 94, 0.2)',
+    hairlineGradient: 'linear-gradient(90deg, rgba(244,114,182,0.85) 0%, rgba(225,29,72,0.12) 100%)',
+    barGradient: 'from-pink-500 via-rose-300 to-white',
+  },
+  {
+    // Solar Tangerine / Mango Blaze
+    accentHex: '#fb923c',
+    tileGradient: 'linear-gradient(150deg, #fef08a 0%, #fdba74 45%, #ea580c 100%)',
+    tileTextColor: '#09090b',
+    underlayGradient: 'linear-gradient(135deg, #fdba74 0%, #ea580c 100%)',
+    wipeColor: 'rgba(249, 115, 22, 0.2)',
+    hairlineGradient: 'linear-gradient(90deg, rgba(253,186,116,0.85) 0%, rgba(234,88,12,0.12) 100%)',
+    barGradient: 'from-orange-500 via-amber-300 to-white',
+  },
+  {
+    // Neon Grape / Cyber Violet
+    accentHex: '#c084fc',
+    tileGradient: 'linear-gradient(150deg, #f3e8ff 0%, #c084fc 45%, #7c3aed 100%)',
+    tileTextColor: '#ffffff',
+    underlayGradient: 'linear-gradient(135deg, #c084fc 0%, #7c3aed 100%)',
+    wipeColor: 'rgba(168, 85, 247, 0.2)',
+    hairlineGradient: 'linear-gradient(90deg, rgba(192,132,252,0.85) 0%, rgba(124,58,237,0.12) 100%)',
+    barGradient: 'from-violet-500 via-purple-300 to-white',
+  },
+  {
+    // Signal Crimson / Cherry Pop
+    accentHex: '#ff5c6c',
+    tileGradient: 'linear-gradient(150deg, #ff8a3d 0%, #ff3d54 55%, #dc2626 100%)',
+    tileTextColor: '#ffffff',
+    underlayGradient: 'linear-gradient(135deg, #ff6b6b 0%, #dc2626 100%)',
+    wipeColor: 'rgba(255, 61, 84, 0.2)',
+    hairlineGradient: 'linear-gradient(90deg, rgba(255,107,107,0.85) 0%, rgba(220,38,38,0.12) 100%)',
+    barGradient: 'from-red-500 via-rose-300 to-white',
+  },
+];
+
+function resolveDoOrDieIndex(event: ActiveVfxEvent | null): number {
+  if (!event) return 0;
+  if (typeof event.colorIndex === 'number' && Number.isFinite(event.colorIndex)) {
+    return Math.abs(Math.floor(event.colorIndex)) % DO_OR_DIE_THEMES.length;
+  }
+  let hash = 0;
+  for (let i = 0; i < event.id.length; i++) {
+    hash = (hash * 31 + event.id.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash) % DO_OR_DIE_THEMES.length;
+}
+
 const LAST_MINUTE_META: Record<
   LastMinuteKey,
   {
     numeral: string;
     unit: string;
-    rimGradient: string;
-    bodyGradient: string;
-    accentColor: string;
-    accentGlow: string;
-    bracketClass: string;
+    accentHex: string;
+    tileGradient: string;
+    numeralColor: string;
+    underlayGradient: string;
+    wipeColor: string;
     barGradient: string;
-    laserGradient: string;
   }
 > = {
   last_5_min: {
     numeral: '5',
     unit: 'MINUTES',
-    rimGradient:
-      'linear-gradient(90deg, rgba(180,83,9,0.5) 0%, rgba(245,158,11,0.95) 28%, rgba(255,255,255,0.85) 50%, rgba(245,158,11,0.95) 72%, rgba(180,83,9,0.5) 100%)',
-    bodyGradient: 'linear-gradient(180deg, #1b1710 0%, #0b0a08 55%, #161108 100%)',
-    accentColor: '#fbbf24',
-    accentGlow: 'rgba(251, 191, 36, 0.45)',
-    bracketClass: 'bg-amber-400 shadow-[0_0_0.6cqw_rgba(251,191,36,0.6)]',
-    barGradient: 'from-amber-500 via-yellow-300 to-white',
-    laserGradient:
-      'linear-gradient(90deg, transparent 0%, #f59e0b 22%, #ffffff 50%, #f59e0b 78%, transparent 100%)',
+    accentHex: '#a3e635',
+    tileGradient: 'linear-gradient(155deg, #ecfccb 0%, #bef264 42%, #84cc16 100%)',
+    numeralColor: '#09090b',
+    underlayGradient: 'linear-gradient(135deg, #bef264 0%, #65a30d 100%)',
+    wipeColor: 'rgba(163, 230, 53, 0.18)',
+    barGradient: 'from-lime-400 via-lime-300 to-white',
   },
   last_4_min: {
     numeral: '4',
     unit: 'MINUTES',
-    rimGradient:
-      'linear-gradient(90deg, rgba(180,83,9,0.5) 0%, rgba(245,158,11,0.95) 28%, rgba(255,255,255,0.85) 50%, rgba(245,158,11,0.95) 72%, rgba(180,83,9,0.5) 100%)',
-    bodyGradient: 'linear-gradient(180deg, #1b1710 0%, #0b0a08 55%, #161108 100%)',
-    accentColor: '#fbbf24',
-    accentGlow: 'rgba(251, 191, 36, 0.45)',
-    bracketClass: 'bg-amber-400 shadow-[0_0_0.6cqw_rgba(251,191,36,0.6)]',
-    barGradient: 'from-amber-500 via-yellow-300 to-white',
-    laserGradient:
-      'linear-gradient(90deg, transparent 0%, #f59e0b 22%, #ffffff 50%, #f59e0b 78%, transparent 100%)',
+    accentHex: '#22d3ee',
+    tileGradient: 'linear-gradient(155deg, #cffafe 0%, #67e8f9 42%, #06b6d4 100%)',
+    numeralColor: '#09090b',
+    underlayGradient: 'linear-gradient(135deg, #67e8f9 0%, #0891b2 100%)',
+    wipeColor: 'rgba(34, 211, 238, 0.18)',
+    barGradient: 'from-cyan-400 via-sky-300 to-white',
   },
   last_3_min: {
     numeral: '3',
     unit: 'MINUTES',
-    rimGradient:
-      'linear-gradient(90deg, rgba(194,65,12,0.55) 0%, rgba(249,115,22,0.95) 28%, rgba(255,255,255,0.85) 50%, rgba(249,115,22,0.95) 72%, rgba(194,65,12,0.55) 100%)',
-    bodyGradient: 'linear-gradient(180deg, #1d140e 0%, #0c0907 55%, #180d07 100%)',
-    accentColor: '#fb923c',
-    accentGlow: 'rgba(251, 146, 60, 0.48)',
-    bracketClass: 'bg-orange-400 shadow-[0_0_0.6cqw_rgba(251,146,60,0.65)]',
+    accentHex: '#fb923c',
+    tileGradient: 'linear-gradient(155deg, #ffedd5 0%, #fdba74 42%, #f97316 100%)',
+    numeralColor: '#09090b',
+    underlayGradient: 'linear-gradient(135deg, #fdba74 0%, #ea580c 100%)',
+    wipeColor: 'rgba(251, 146, 60, 0.2)',
     barGradient: 'from-orange-500 via-amber-300 to-white',
-    laserGradient:
-      'linear-gradient(90deg, transparent 0%, #f97316 22%, #ffffff 50%, #f97316 78%, transparent 100%)',
   },
   last_2_min: {
     numeral: '2',
     unit: 'MINUTES',
-    rimGradient:
-      'linear-gradient(90deg, rgba(194,65,12,0.6) 0%, rgba(234,88,12,0.95) 28%, rgba(255,255,255,0.88) 50%, rgba(234,88,12,0.95) 72%, rgba(194,65,12,0.6) 100%)',
-    bodyGradient: 'linear-gradient(180deg, #1e110c 0%, #0d0706 55%, #190a07 100%)',
-    accentColor: '#fdba74',
-    accentGlow: 'rgba(249, 115, 22, 0.52)',
-    bracketClass: 'bg-orange-500 shadow-[0_0_0.6cqw_rgba(249,115,22,0.7)]',
-    barGradient: 'from-red-500 via-orange-400 to-white',
-    laserGradient:
-      'linear-gradient(90deg, transparent 0%, #ea580c 22%, #ffffff 50%, #ea580c 78%, transparent 100%)',
+    accentHex: '#fb7185',
+    tileGradient: 'linear-gradient(155deg, #ffe4e6 0%, #fda4af 42%, #f43f5e 100%)',
+    numeralColor: '#09090b',
+    underlayGradient: 'linear-gradient(135deg, #fda4af 0%, #e11d48 100%)',
+    wipeColor: 'rgba(244, 63, 94, 0.2)',
+    barGradient: 'from-rose-500 via-pink-300 to-white',
   },
   last_1_min: {
     numeral: '1',
     unit: 'MINUTE',
-    rimGradient:
-      'linear-gradient(90deg, rgba(185,28,28,0.6) 0%, rgba(239,68,68,0.96) 28%, rgba(254,240,138,0.9) 50%, rgba(239,68,68,0.96) 72%, rgba(185,28,28,0.6) 100%)',
-    bodyGradient: 'linear-gradient(180deg, #1d0c10 0%, #0b0608 55%, #17070b 100%)',
-    accentColor: '#f87171',
-    accentGlow: 'rgba(239, 68, 68, 0.55)',
-    bracketClass: 'bg-red-500 shadow-[0_0_0.7cqw_rgba(239,68,68,0.75)]',
-    barGradient: 'from-red-600 via-amber-300 to-white',
-    laserGradient:
-      'linear-gradient(90deg, transparent 0%, #ef4444 22%, #fef08a 50%, #ef4444 78%, transparent 100%)',
+    accentHex: '#ef4444',
+    tileGradient: 'linear-gradient(155deg, #ff4d6d 0%, #ef4444 48%, #dc2626 100%)',
+    numeralColor: '#ffffff',
+    underlayGradient: 'linear-gradient(135deg, #f87171 0%, #b91c1c 100%)',
+    wipeColor: 'rgba(239, 68, 68, 0.24)',
+    barGradient: 'from-red-500 via-rose-300 to-white',
   },
 };
 
@@ -165,6 +234,9 @@ export function VfxOverlay({ activeEvent, position, scale }: VfxOverlayProps) {
   const mainEventKey = activeEvent && !isLastMinuteActive ? activeEvent.id : null;
   const mainTriggerType =
     activeEvent && !isLastMinuteActive ? activeEvent.type : 'do_or_die';
+  const mainColorIndex =
+    activeEvent?.type === 'do_or_die' ? resolveDoOrDieIndex(activeEvent) : undefined;
+  const doOrDieTheme = DO_OR_DIE_THEMES[mainColorIndex ?? 0];
   const addonEventKey = activeEvent && isLastMinuteActive ? activeEvent.id : null;
   const addonTriggerType =
     activeEvent && isLastMinuteActive ? activeEvent.type : 'last_5_min';
@@ -185,192 +257,183 @@ export function VfxOverlay({ activeEvent, position, scale }: VfxOverlayProps) {
         <div className="relative w-full aspect-[960/320] flex items-center justify-center">
           {/* Persistent Zero-Lag 3D Shockwave & Shard Engine for Primary Overlays */}
           <div className="pointer-events-none absolute -inset-x-[5%] -inset-y-[12%] z-10">
-            <ThreeVfxCanvas eventKey={mainEventKey} triggerType={mainTriggerType} />
+            <ThreeVfxCanvas
+              eventKey={mainEventKey}
+              triggerType={mainTriggerType}
+              colorIndex={mainColorIndex}
+            />
           </div>
 
           <AnimatePresence>
             {/* =========================================================
-                1. DO OR DIE — INTERNATIONAL BROADCAST OBSIDIAN & CRIMSON
+                1. DO OR DIE — SLEEK GEN-Z CORAL & JET-INK SPLIT-PLATE
                 ========================================================= */}
             {activeEvent?.type === 'do_or_die' && (
               <motion.div
                 key={activeEvent.id}
-                initial={{ opacity: 1 }}
-                exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.16, ease: 'easeIn' } }}
+                initial={{ x: '36%', opacity: 0, rotate: 2, scale: 0.94 }}
+                animate={{
+                  x: '0%',
+                  opacity: 1,
+                  rotate: 0,
+                  scale: 1,
+                  transition: { duration: 0.36, ease: [0.22, 1, 0.36, 1] },
+                }}
+                exit={{
+                  x: '36%',
+                  opacity: 0,
+                  scale: 0.94,
+                  transition: { duration: 0.22, ease: [0.55, 0, 1, 0.45] },
+                }}
                 className="absolute inset-0 z-20 flex items-center justify-center"
               >
-                <div className="anim-recoil-impact relative flex w-[88%] flex-col items-center">
-                  {/* Subtle Horizon Strike Line */}
+                <div className="relative w-[74%]">
+                  {/* Layer 1: Hard-Edge Offset Gen-Z Accent Backing */}
                   <div
-                    className="anim-laser-split pointer-events-none absolute top-[56%] left-[6%] right-[6%] z-30 h-[0.22cqw] -translate-y-1/2 rounded-full"
+                    className="anim-genz-offset-lock clip-genz-wing pointer-events-none absolute inset-0"
                     style={{
-                      background:
-                        'linear-gradient(90deg, transparent 0%, #ef4444 22%, #ffffff 50%, #ef4444 78%, transparent 100%)',
+                      background: doOrDieTheme.underlayGradient,
                     }}
                   />
 
-                  {/* Top Integrated Crimson Tag: 3RD RAID */}
-                  <div className="anim-crest-drop relative z-30 -mb-[0.12cqw]">
-                    <div
-                      className="clip-crest-crown relative overflow-hidden px-[2.4cqw] py-[0.28cqw] shadow-[0_0.3cqw_1cqw_rgba(0,0,0,0.65)]"
-                      style={{
-                        background:
-                          'linear-gradient(180deg, #dc2626 0%, #991b1b 100%)',
-                        borderTop: '1px solid rgba(254, 202, 202, 0.6)',
-                      }}
-                    >
-                      <div className="texture-brushed-metal pointer-events-none absolute inset-0 opacity-75" />
-                      <span className="font-display relative z-10 block text-[1.32cqw] leading-none font-bold tracking-[0.28em] text-white uppercase">
-                        3rd Raid
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Sculpted Obsidian & Surgical Crimson Chassis */}
+                  {/* Layer 2: Crisp White Micro-Rim Framing the Ink Chassis */}
                   <div
-                    className="anim-blade-unfold relative w-full"
-                    style={{ filter: 'drop-shadow(0 0.6cqw 1.6cqw rgba(0, 0, 0, 0.72))' }}
+                    className="clip-genz-wing relative p-[0.13cqw]"
+                    style={{
+                      background:
+                        'linear-gradient(135deg, rgba(255,255,255,0.48) 0%, rgba(255,255,255,0.14) 58%, rgba(255,255,255,0.34) 100%)',
+                    }}
                   >
-                    {/* Fine Brushed Metallic Rim */}
+                    {/* Matte Jet-Ink Body */}
                     <div
-                      className="clip-blade-wing p-[0.14cqw]"
+                      className="clip-genz-wing relative flex items-stretch gap-[1.5cqw] overflow-hidden p-[0.65cqw] pr-[2cqw]"
                       style={{
-                        background:
-                          'linear-gradient(90deg, rgba(185,28,28,0.5) 0%, rgba(239,68,68,0.95) 25%, rgba(255,255,255,0.82) 50%, rgba(239,68,68,0.95) 75%, rgba(185,28,28,0.5) 100%)',
+                        background: 'linear-gradient(145deg, #12141c 0%, #090a0f 100%)',
                       }}
                     >
-                      {/* Matte Obsidian Body */}
+                      {/* Clean Subtle Editorial Halftone Texture */}
+                      <div className="texture-hud-dots pointer-events-none absolute inset-y-0 right-0 w-[55%] opacity-25" />
+
+                      {/* 60fps Time-Reducing Smooth Wash Curtain */}
+                      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                        <div
+                          key={activeEvent.id}
+                          className={`relative h-full w-full ${
+                            activeEvent.durationSec > 0 ? 'anim-drain-left' : ''
+                          }`}
+                          style={{
+                            background: `linear-gradient(90deg, transparent 30%, ${doOrDieTheme.wipeColor} 100%)`,
+                            ...(activeEvent.durationSec > 0
+                              ? { animationDuration: `${activeEvent.durationSec}s` }
+                              : {}),
+                          }}
+                        >
+                          <div
+                            className="absolute inset-y-0 right-0 w-[0.16cqw]"
+                            style={{ backgroundColor: doOrDieTheme.accentHex }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Left Dynamic Gen-Z Pop Block: 3RD RAID */}
                       <div
-                        className="clip-blade-wing relative flex items-center justify-center overflow-hidden px-[4.8cqw] py-[1.15cqw]"
+                        className="clip-genz-numeral relative z-10 flex w-[10.4cqw] shrink-0 flex-col items-center justify-center overflow-hidden px-[0.65cqw] py-[0.8cqw]"
                         style={{
-                          background:
-                            'linear-gradient(180deg, #181c26 0%, #0a0c12 52%, #14090e 100%)',
-                          boxShadow:
-                            'inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -2px 6px rgba(0,0,0,0.85)',
+                          background: doOrDieTheme.tileGradient,
                         }}
                       >
-                        {/* Layer 1: Carbon Fiber Cross-Weave */}
-                        <div className="texture-carbon-weave pointer-events-none absolute inset-0 opacity-95" />
-
-                        {/* Layer 2: Brushed Anodized Gunmetal Micro-Grain */}
-                        <div className="texture-brushed-metal pointer-events-none absolute inset-0 opacity-85" />
-
-                        {/* Layer 3: Optical Broadcast Scanlines */}
-                        <div className="texture-scanlines pointer-events-none absolute inset-0 opacity-60" />
-
-                        {/* Layer 4: Outer Wing HUD Dot-Matrix (Masked cleanly into center) */}
-                        <div
-                          className="texture-hud-dots pointer-events-none absolute inset-y-0 left-0 w-[26%]"
-                          style={{
-                            WebkitMaskImage:
-                              'linear-gradient(90deg, rgba(0,0,0,0.85) 0%, transparent 100%)',
-                            maskImage:
-                              'linear-gradient(90deg, rgba(0,0,0,0.85) 0%, transparent 100%)',
-                          }}
-                        />
-                        <div
-                          className="texture-hud-dots pointer-events-none absolute inset-y-0 right-0 w-[26%]"
-                          style={{
-                            WebkitMaskImage:
-                              'linear-gradient(270deg, rgba(0,0,0,0.85) 0%, transparent 100%)',
-                            maskImage:
-                              'linear-gradient(270deg, rgba(0,0,0,0.85) 0%, transparent 100%)',
-                          }}
-                        />
-
-                        {/* Layer 5: Top & Bottom Precision Instrumentation Tick Tracks */}
-                        <div
-                          className="texture-tick-track pointer-events-none absolute top-[0.18cqw] right-[10%] left-[10%] h-[0.22cqw] opacity-45"
-                          style={{
-                            WebkitMaskImage:
-                              'linear-gradient(90deg, rgba(0,0,0,0.9) 0%, transparent 25%, transparent 75%, rgba(0,0,0,0.9) 100%)',
-                            maskImage:
-                              'linear-gradient(90deg, rgba(0,0,0,0.9) 0%, transparent 25%, transparent 75%, rgba(0,0,0,0.9) 100%)',
-                          }}
-                        />
-                        <div
-                          className="texture-tick-track pointer-events-none absolute right-[10%] bottom-[0.38cqw] left-[10%] h-[0.2cqw] opacity-35"
-                          style={{
-                            WebkitMaskImage:
-                              'linear-gradient(90deg, rgba(0,0,0,0.9) 0%, transparent 25%, transparent 75%, rgba(0,0,0,0.9) 100%)',
-                            maskImage:
-                              'linear-gradient(90deg, rgba(0,0,0,0.9) 0%, transparent 25%, transparent 75%, rgba(0,0,0,0.9) 100%)',
-                          }}
-                        />
-
-                        {/* Architectural Broadcast Glass Split */}
                         <div
                           className="pointer-events-none absolute inset-0"
                           style={{
                             background:
-                              'linear-gradient(118deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.015) 46%, transparent 46.5%)',
+                              'linear-gradient(135deg, rgba(255,255,255,0.32) 0%, transparent 48%)',
                           }}
                         />
-
-                        {/* Left & Right Precision Crimson Edge Brackets */}
-                        <div className="pointer-events-none absolute inset-y-[18%] left-[2.8cqw] flex gap-[0.35cqw]">
-                          <div className="h-full w-[0.35cqw] -skew-x-[20deg] bg-red-600 shadow-[0_0_0.6cqw_rgba(220,38,38,0.6)]" />
-                          <div className="h-full w-[0.16cqw] -skew-x-[20deg] bg-white/45" />
-                        </div>
-                        <div className="pointer-events-none absolute inset-y-[18%] right-[2.8cqw] flex gap-[0.35cqw]">
-                          <div className="h-full w-[0.16cqw] skew-x-[20deg] bg-white/45" />
-                          <div className="h-full w-[0.35cqw] skew-x-[20deg] bg-red-600 shadow-[0_0_0.6cqw_rgba(220,38,38,0.6)]" />
-                        </div>
-
-                        {/* Subtle Core Crimson Undertone */}
-                        <div
-                          className="pointer-events-none absolute inset-0"
-                          style={{
-                            background:
-                              'radial-gradient(ellipse at center, rgba(220,38,38,0.22) 0%, transparent 62%)',
-                          }}
-                        />
-
-                        {/* Clean Broadcast Typography */}
-                        <div className="relative z-10 flex items-baseline justify-center gap-[1.35cqw] px-[2.4cqw] font-display text-[6.1cqw] leading-[0.86] font-black italic tracking-tight">
-                          <span
-                            className="anim-slam-left inline-block text-white"
-                            style={{ textShadow: '0 0.25cqw 0.55cqw rgba(0,0,0,0.95)' }}
-                          >
-                            DO
-                          </span>
-                          <span
-                            className="anim-punch-center inline-block text-red-500"
-                            style={{
-                              textShadow:
-                                '0 0 1cqw rgba(239,68,68,0.5), 0 0.25cqw 0.55cqw rgba(0,0,0,0.95)',
-                            }}
-                          >
-                            OR
-                          </span>
-                          <span
-                            className="anim-slam-right inline-block text-white"
-                            style={{ textShadow: '0 0.25cqw 0.55cqw rgba(0,0,0,0.95)' }}
-                          >
-                            DIE
-                          </span>
-                        </div>
-
-                        {/* Refined Metallic Sheen */}
                         <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                          <div className="h-full w-[10cqw] bg-gradient-to-r from-transparent via-white/18 to-transparent animate-sheen" />
+                          <div className="h-full w-[5.5cqw] bg-gradient-to-r from-transparent via-white/35 to-transparent animate-sheen" />
                         </div>
 
-                        {/* Precision 60fps Bottom Depletion Rail */}
-                        <div className="absolute right-[5%] bottom-0 left-[5%] h-[0.3cqw] overflow-hidden bg-white/10">
+                        <div
+                          className="anim-genz-slot-down flex flex-col items-center text-center"
+                          style={{ color: doOrDieTheme.tileTextColor }}
+                        >
+                          <span className="font-display tabular-nums block text-[3.45cqw] leading-[0.88] font-black italic">
+                            3RD
+                          </span>
+                          <span className="font-display mt-[0.18cqw] block text-[1.32cqw] leading-none font-extrabold tracking-[0.22em] uppercase opacity-90">
+                            RAID
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Right Typography + Kinetic Step Meter */}
+                      <div className="relative z-10 flex flex-1 flex-col justify-center gap-[0.42cqw] py-[0.25cqw]">
+                        {/* Top Accent Hairline + 5 Crisp Time-Reducing Geometric Bars */}
+                        <div className="flex items-center justify-between gap-[0.8cqw]">
                           <div
-                            key={activeEvent.id}
-                            className={`relative h-full w-full bg-gradient-to-r from-red-700 via-red-400 to-white ${
-                              activeEvent.durationSec > 0 ? 'anim-drain-left' : ''
-                            }`}
-                            style={
-                              activeEvent.durationSec > 0
-                                ? { animationDuration: `${activeEvent.durationSec}s` }
-                                : undefined
-                            }
-                          >
-                            <div className="absolute inset-y-0 right-0 w-[0.9cqw] bg-white shadow-[0_0_0.6cqw_#ffffff]" />
+                            className="h-[0.14cqw] flex-1"
+                            style={{
+                              background: doOrDieTheme.hairlineGradient,
+                            }}
+                          />
+                          <div className="flex items-center gap-[0.28cqw]">
+                            {Array.from({ length: 5 }).map((_, idx) => {
+                              const isLit =
+                                activeEvent.durationSec <= 0 || progressRatio > idx / 5;
+                              return (
+                                <div
+                                  key={idx}
+                                  className="h-[0.78cqw] w-[0.58cqw] -skew-x-[18deg] transition-all duration-100"
+                                  style={{
+                                    backgroundColor: isLit
+                                      ? doOrDieTheme.accentHex
+                                      : 'rgba(255,255,255,0.14)',
+                                    opacity: isLit ? 1 : 0.35,
+                                    transform: `skewX(-18deg) scaleY(${isLit ? 1 : 0.58})`,
+                                  }}
+                                />
+                              );
+                            })}
                           </div>
+                        </div>
+
+                        {/* Main Sharp Headline: DO OR DIE */}
+                        <div className="flex items-baseline justify-between font-display text-[5.45cqw] leading-[0.92] font-black italic tracking-tight uppercase pr-[0.2cqw]">
+                          <div className="overflow-hidden px-[0.25cqw] py-[0.08cqw]">
+                            <span className="anim-genz-slot-up-1 block text-white">
+                              DO
+                            </span>
+                          </div>
+                          <div className="overflow-hidden px-[0.25cqw] py-[0.08cqw]">
+                            <span
+                              className="anim-genz-slot-up-2 block"
+                              style={{ color: doOrDieTheme.accentHex }}
+                            >
+                              OR
+                            </span>
+                          </div>
+                          <div className="overflow-hidden px-[0.25cqw] py-[0.08cqw]">
+                            <span className="anim-genz-slot-up-3 block text-white">
+                              DIE
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 60fps Bottom Time-Reducing Progress Rail */}
+                      <div className="absolute right-0 bottom-0 left-0 h-[0.36cqw] overflow-hidden bg-white/10">
+                        <div
+                          key={activeEvent.id}
+                          className={`relative h-full w-full bg-gradient-to-r ${doOrDieTheme.barGradient} ${
+                            activeEvent.durationSec > 0 ? 'anim-drain-left' : ''
+                          }`}
+                          style={
+                            activeEvent.durationSec > 0
+                              ? { animationDuration: `${activeEvent.durationSec}s` }
+                              : undefined
+                          }
+                        >
+                          <div className="absolute inset-y-0 right-0 w-[0.85cqw] bg-white" />
                         </div>
                       </div>
                     </div>
@@ -691,7 +754,7 @@ export function VfxOverlay({ activeEvent, position, scale }: VfxOverlayProps) {
           DEDICATED BOTTOM-RIGHT ONLY: LAST 5 / 4 / 3 / 2 / 1 MINUTE(S)
           ========================================================= */}
       <div
-        className="absolute right-[3.2%] bottom-[5%] flex items-end justify-end"
+        className="absolute right-[3.2%] bottom-[13%] flex items-end justify-end"
         style={{
           width: '30cqw',
           transform: `scale(${scale / 100})`,
@@ -710,63 +773,48 @@ export function VfxOverlay({ activeEvent, position, scale }: VfxOverlayProps) {
               return (
                 <motion.div
                   key={activeEvent.id}
-                  initial={{ x: '115%', opacity: 0, skewX: -6 }}
+                  initial={{ x: '115%', opacity: 0, rotate: 2.5, scale: 0.94 }}
                   animate={{
                     x: '0%',
                     opacity: 1,
-                    skewX: 0,
-                    transition: { duration: 0.36, ease: [0.16, 1, 0.3, 1] },
+                    rotate: 0,
+                    scale: 1,
+                    transition: { duration: 0.36, ease: [0.22, 1, 0.36, 1] },
                   }}
                   exit={{
                     x: '115%',
                     opacity: 0,
-                    skewX: 4,
-                    transition: { duration: 0.24, ease: [0.4, 0, 1, 1] },
+                    scale: 0.94,
+                    transition: { duration: 0.24, ease: [0.55, 0, 1, 0.45] },
                   }}
                   className="absolute inset-0 z-20 flex items-center justify-end"
-                  style={{ filter: 'drop-shadow(0 0.5cqw 1.4cqw rgba(0, 0, 0, 0.78))' }}
                 >
-                  <div className="relative w-full">
-                    {/* Outer Metallic Rim */}
+                  <div className="relative w-[94%]">
+                    {/* Layer 1: Hard-Edge Neo-Brutalist Offset Accent Underlay */}
                     <div
-                      className="clip-corner-right p-[0.13cqw]"
-                      style={{ background: meta.rimGradient }}
+                      className="anim-genz-offset-lock clip-genz-wing pointer-events-none absolute inset-0"
+                      style={{ background: meta.underlayGradient }}
+                    />
+
+                    {/* Layer 2: Crisp White Micro-Rim Framing the Ink Chassis */}
+                    <div
+                      className="clip-genz-wing relative p-[0.12cqw]"
+                      style={{
+                        background:
+                          'linear-gradient(135deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.12) 60%, rgba(255,255,255,0.32) 100%)',
+                      }}
                     >
-                      {/* Sculpted Obsidian Corner Body */}
+                      {/* Matte Jet-Ink Body */}
                       <div
-                        className="clip-corner-right relative flex items-center justify-between gap-[1.2cqw] overflow-hidden py-[0.85cqw] pr-[1.8cqw] pl-[2.2cqw]"
+                        className="clip-genz-wing relative flex items-stretch gap-[1.15cqw] overflow-hidden p-[0.55cqw] pr-[1.5cqw]"
                         style={{
-                          background: meta.bodyGradient,
-                          boxShadow:
-                            'inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -2px 6px rgba(0,0,0,0.85)',
+                          background: 'linear-gradient(145deg, #12141c 0%, #090a0f 100%)',
                         }}
                       >
-                        {/* Machined Broadcast Textures */}
-                        <div className="texture-carbon-weave pointer-events-none absolute inset-0 opacity-95" />
-                        <div className="texture-brushed-metal pointer-events-none absolute inset-0 opacity-85" />
-                        <div className="texture-scanlines pointer-events-none absolute inset-0 opacity-55" />
+                        {/* Subtle Clean Editorial Halftone Texture */}
+                        <div className="texture-hud-dots pointer-events-none absolute inset-y-0 right-0 w-[55%] opacity-25" />
 
-                        {/* Left-Fading HUD Dot-Matrix */}
-                        <div
-                          className="texture-hud-dots pointer-events-none absolute inset-y-0 left-0 w-[38%]"
-                          style={{
-                            WebkitMaskImage:
-                              'linear-gradient(90deg, rgba(0,0,0,0.85) 0%, transparent 100%)',
-                            maskImage:
-                              'linear-gradient(90deg, rgba(0,0,0,0.85) 0%, transparent 100%)',
-                          }}
-                        />
-
-                        {/* Architectural Diagonal Glass Split */}
-                        <div
-                          className="pointer-events-none absolute inset-0"
-                          style={{
-                            background:
-                              'linear-gradient(122deg, rgba(255,255,255,0.085) 0%, rgba(255,255,255,0.015) 48%, transparent 48.5%)',
-                          }}
-                        />
-
-                        {/* 60fps Full-Plate Time-Reducing Sweep Curtain & Leading Laser Edge */}
+                        {/* 60fps Time-Reducing Smooth Wash Curtain */}
                         <div className="pointer-events-none absolute inset-0 overflow-hidden">
                           <div
                             key={activeEvent.id}
@@ -774,105 +822,88 @@ export function VfxOverlay({ activeEvent, position, scale }: VfxOverlayProps) {
                               activeEvent.durationSec > 0 ? 'anim-drain-left' : ''
                             }`}
                             style={{
-                              background: `linear-gradient(90deg, transparent 25%, ${meta.accentGlow} 100%)`,
-                              opacity: 0.18,
+                              background: `linear-gradient(90deg, transparent 30%, ${meta.wipeColor} 100%)`,
                               ...(activeEvent.durationSec > 0
                                 ? { animationDuration: `${activeEvent.durationSec}s` }
                                 : {}),
                             }}
                           >
                             <div
-                              className="absolute inset-y-0 right-0 w-[0.22cqw] bg-white"
-                              style={{ boxShadow: `0 0 0.85cqw ${meta.accentColor}` }}
+                              className="absolute inset-y-0 right-0 w-[0.16cqw]"
+                              style={{ backgroundColor: meta.accentHex }}
                             />
                           </div>
                         </div>
 
-                        {/* Left Glowing Energy Pillar */}
-                        <div className="pointer-events-none absolute inset-y-[14%] left-[1.15cqw] flex gap-[0.26cqw]">
-                          <div className={`h-full w-[0.38cqw] -skew-x-[16deg] ${meta.bracketClass}`} />
-                          <div className="h-full w-[0.14cqw] -skew-x-[16deg] bg-white/50" />
-                        </div>
-
-                        {/* Left Crisp Broadcast Numeral */}
-                        <motion.div
-                          initial={{ scale: 1.2, opacity: 0 }}
-                          animate={{
-                            scale: 1,
-                            opacity: 1,
-                            transition: { duration: 0.26, delay: 0.08, ease: [0.16, 1, 0.3, 1] },
-                          }}
-                          className="relative z-10 flex items-center justify-center pl-[0.55cqw]"
+                        {/* Left Vibrant Kinetic Numeral Slab (Zero Blur / Crisp Contrast) */}
+                        <div
+                          className="clip-genz-numeral relative z-10 flex w-[6.8cqw] shrink-0 items-center justify-center overflow-hidden px-[0.35cqw] py-[0.65cqw]"
+                          style={{ background: meta.tileGradient }}
                         >
-                          <span
-                            className="font-display relative text-[5.4cqw] leading-[0.82] font-black italic"
+                          {/* Subtle Clean Diagonal Gloss */}
+                          <div
+                            className="pointer-events-none absolute inset-0"
                             style={{
-                              color: meta.accentColor,
-                              textShadow: '0 0.24cqw 0.45cqw rgba(0,0,0,0.98)',
+                              background:
+                                'linear-gradient(135deg, rgba(255,255,255,0.32) 0%, transparent 48%)',
                             }}
+                          />
+                          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                            <div className="h-full w-[4.5cqw] bg-gradient-to-r from-transparent via-white/35 to-transparent animate-sheen" />
+                          </div>
+
+                          <span
+                            className="anim-genz-slot-down font-display tabular-nums relative block text-[5cqw] leading-[0.9] font-black italic"
+                            style={{ color: meta.numeralColor }}
                           >
                             {meta.numeral}
                           </span>
-                        </motion.div>
-
-                        {/* Vertical Hairline Separator */}
-                        <div className="relative z-10 h-[3.8cqw] w-[0.12cqw] -skew-x-[16deg] bg-white/25" />
-
-                        {/* Right Stacked Text Lockup: LAST / MINUTE(S) */}
-                        <motion.div
-                          initial={{ x: '22%', opacity: 0 }}
-                          animate={{
-                            x: '0%',
-                            opacity: 1,
-                            transition: { duration: 0.28, delay: 0.12, ease: [0.16, 1, 0.3, 1] },
-                          }}
-                          className="relative z-10 flex flex-1 flex-col justify-center"
-                        >
-                          <span className="font-display text-[1.4cqw] leading-none font-bold tracking-[0.28em] text-white/90 uppercase">
-                            Last
-                          </span>
-                          <span
-                            className="font-display mt-[0.18cqw] text-[2.65cqw] leading-[0.86] font-black italic tracking-wide uppercase"
-                            style={{
-                              color: meta.accentColor,
-                              textShadow: '0 0.2cqw 0.45cqw rgba(0,0,0,0.95)',
-                            }}
-                          >
-                            {meta.unit}
-                          </span>
-                        </motion.div>
-
-                        {/* 5 Live Extinguishing Time-Reducing Chrono Ticks */}
-                        <div className="relative z-10 flex items-center gap-[0.26cqw] pr-[0.2cqw]">
-                          {Array.from({ length: 5 }).map((_, idx) => {
-                            const isLit =
-                              activeEvent.durationSec <= 0 || progressRatio > idx / 5;
-                            return (
-                              <div
-                                key={idx}
-                                className="h-[2.35cqw] w-[0.34cqw] transition-all duration-100"
-                                style={{
-                                  background: isLit
-                                    ? meta.accentColor
-                                    : 'rgba(255, 255, 255, 0.14)',
-                                  boxShadow: isLit
-                                    ? `0 0 0.55cqw ${meta.accentGlow}`
-                                    : 'none',
-                                  opacity: isLit ? 0.95 : 0.22,
-                                  transform: `skewX(-18deg) scaleY(${isLit ? 1 : 0.55})`,
-                                }}
-                              />
-                            );
-                          })}
                         </div>
 
-                        {/* Subtle Metallic Sheen */}
-                        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                          <div className="h-full w-[7cqw] bg-gradient-to-r from-transparent via-white/18 to-transparent animate-sheen" />
+                        {/* Right Editorial Typography + Kinetic Step Meter */}
+                        <div className="relative z-10 flex flex-1 flex-col justify-center gap-[0.3cqw] py-[0.25cqw]">
+                          {/* Top Line: LAST + 5 Live Depleting Geometric Bars */}
+                          <div className="flex items-center justify-between gap-[0.8cqw]">
+                            <div className="overflow-hidden">
+                              <span className="anim-genz-slot-up-1 font-display block text-[1.25cqw] leading-none font-extrabold tracking-[0.28em] text-white/85 uppercase">
+                                Last
+                              </span>
+                            </div>
+
+                            {/* 5 Crisp Stepped Time-Reducing Bars */}
+                            <div className="flex items-center gap-[0.24cqw]">
+                              {Array.from({ length: 5 }).map((_, idx) => {
+                                const isLit =
+                                  activeEvent.durationSec <= 0 || progressRatio > idx / 5;
+                                return (
+                                  <div
+                                    key={idx}
+                                    className="h-[0.75cqw] w-[0.52cqw] -skew-x-[18deg] transition-all duration-100"
+                                    style={{
+                                      backgroundColor: isLit
+                                        ? meta.accentHex
+                                        : 'rgba(255,255,255,0.14)',
+                                      opacity: isLit ? 1 : 0.35,
+                                      transform: `skewX(-18deg) scaleY(${isLit ? 1 : 0.6})`,
+                                    }}
+                                  />
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* Main Bold Display Unit */}
+                          <div className="overflow-hidden">
+                            <span
+                              className="anim-genz-slot-up-2 font-display block text-[3.1cqw] leading-[0.86] font-black italic tracking-[0.03em] text-white uppercase"
+                            >
+                              {meta.unit}
+                            </span>
+                          </div>
                         </div>
 
-                        {/* 60fps Bottom Depletion Rail with Glowing Leading Spark */}
-                        <div className="absolute right-[2%] bottom-0 left-[2%] h-[0.36cqw] overflow-hidden bg-white/10">
+                        {/* 60fps Bottom Time-Reducing Progress Rail */}
+                        <div className="absolute right-0 bottom-0 left-0 h-[0.34cqw] overflow-hidden bg-white/10">
                           <div
                             key={activeEvent.id}
                             className={`relative h-full w-full bg-gradient-to-r ${meta.barGradient} ${
@@ -884,7 +915,7 @@ export function VfxOverlay({ activeEvent, position, scale }: VfxOverlayProps) {
                                 : undefined
                             }
                           >
-                            <div className="absolute inset-y-0 right-0 w-[0.9cqw] bg-white shadow-[0_0_0.6cqw_#ffffff]" />
+                            <div className="absolute inset-y-0 right-0 w-[0.75cqw] bg-white" />
                           </div>
                         </div>
                       </div>
