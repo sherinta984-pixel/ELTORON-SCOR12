@@ -1596,3 +1596,75 @@ body,
 .raid-studio-shell input:not([type=checkbox]):not([type=range]),.raid-studio-shell select{color:#e2e8f0;background:#090c12;border-color:rgba(71,85,105,.8)}
 .raid-studio-shell :focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
 @media(max-width:850px){.raid-studio-header-inner{flex-wrap:wrap;gap:.9rem}.raid-studio-main{padding:1rem}}
+
+/* Third-raid overlay intro animation styles (ported from 3rd-raid-overlay). */
+
+.anim-genz-offset-lock {
+  animation: vfx-genz-offset-lock 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+  will-change: transform, opacity;
+}
+
+.clip-genz-wing {
+  clip-path: polygon(3.5% 0%, 100% 0%, 100% 78%, 96.5% 100%, 0% 100%, 0% 22%);
+}
+
+.clip-genz-numeral {
+  clip-path: polygon(14% 0%, 100% 0%, 100% 82%, 86% 100%, 0% 100%, 0% 18%);
+}
+
+.anim-genz-slot-down {
+  animation: vfx-genz-slot-down 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  will-change: transform, opacity;
+}
+
+.anim-genz-slot-up-1 {
+  animation: vfx-genz-slot-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  will-change: transform, opacity;
+}
+
+.anim-genz-slot-up-2 {
+  animation: vfx-genz-slot-up 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+  will-change: transform, opacity;
+}
+
+.anim-genz-slot-up-3 {
+  animation: vfx-genz-slot-up 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.19s both;
+  will-change: transform, opacity;
+}
+
+@keyframes vfx-genz-offset-lock {
+  0% {
+    transform: translate3d(1.6cqw, 1.1cqw, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0.42cqw, 0.42cqw, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes vfx-genz-slot-down {
+  0% {
+    transform: translate3d(0, -110%, 0) scale(1.14);
+    opacity: 0;
+  }
+  70% {
+    transform: translate3d(0, 6%, 0) scale(0.98);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes vfx-genz-slot-up {
+  0% {
+    transform: translate3d(0, 110%, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
