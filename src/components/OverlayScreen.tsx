@@ -115,7 +115,6 @@ function SvgLayoutOverlay({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const lastDataRef = useRef<SvgOverlayData | null>(null);
-  const initialCommandSequence = useRef(command?.sequence ?? 0);
   const lastCommandSequence = useRef(command?.sequence ?? 0);
 
   // One SVG frame only: render each design at its native 1600 × 240 canvas
@@ -191,18 +190,6 @@ function SvgLayoutOverlay({
         src={'/scoreboard-layouts/' + layout + '.svg'}
         onLoad={() => {
           setReady(true);
-          // Velocity v16 defines its intro API but does not put the root into
-          // its intro state on first load. Start it once unless a new vMix
-          // command arrived during loading.
-          if (
-            layout === 'velocity-v16' &&
-            (command?.sequence ?? 0) === initialCommandSequence.current
-          ) {
-            frameRef.current?.contentWindow?.postMessage(
-              { type: 'kabaddi-scoreboard:command', command: 'IN' },
-              window.location.origin,
-            );
-          }
         }}
         allow="autoplay"
         style={{
