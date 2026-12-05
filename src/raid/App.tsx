@@ -168,6 +168,7 @@ export default function App() {
   const [settings, setSettings] = useState<OverlaySettings>(loadStoredSettings);
   const [obsConfig, setObsConfig] = useState<ObsConfig>(loadStoredObsConfig);
   const [activeEvent, setActiveEvent] = useState<ActiveVfxEvent | null>(null);
+  const doOrDieCycleRef = useRef(0);
   const [remainingSec, setRemainingSec] = useState<number>(0);
   const [backdrop, setBackdrop] = useState<PreviewBackdrop>('transparent');
   const [imgFailed, setImgFailed] = useState(false);
@@ -499,11 +500,13 @@ export default function App() {
       }
 
       const durationSec = settings.durations[type];
+      const colorIndex = type === 'do_or_die' ? doOrDieCycleRef.current++ : undefined;
       const event: ActiveVfxEvent = {
         id: `${type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         type,
         triggeredAt: Date.now(),
         durationSec,
+        ...(colorIndex !== undefined ? { colorIndex } : {}),
       };
 
       // Instant local preview + SFX
