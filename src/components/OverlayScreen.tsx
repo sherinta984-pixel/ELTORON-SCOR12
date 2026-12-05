@@ -114,6 +114,39 @@ function SvgLayoutOverlay({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
 
+  // Keep the updated SVG's native 1600 × 240 canvas intact. Scale that
+  // complete canvas to the centre of the 1920 × 1080 overlay stage.
+  const hostDocument = useMemo(
+    () =>
+      "<!doctype html>" +
+      "<html><head><meta charset=\"utf-8\">" +
+      "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+      "<style>" +
+      "html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent}" +
+      "#layout{position:absolute;left:50%;top:50%;width:1600px;height:240px;margin:0;padding:0;border:0;display:block;overflow:hidden;background:transparent;transform-origin:center center}" +
+      "</style></head><body>" +
+      "<iframe id=\"layout\" src=\"/scoreboard-layouts/" + layout + ".svg\" title=\"Kabaddi scoreboard design\" scrolling=\"no\"></iframe>" +
+      "<script>(function(){" +
+      "var child=document.getElementById('layout'),loaded=false;" +
+      "function notifyReady(){window.parent.postMessage({type:'kabaddi-svg-host:ready'},window.location.origin)}" +
+      "function fit(){var scale=Math.min(window.innerWidth/1920,window.innerHeight/1080);if(!isFinite(scale)||scale<=0)scale=1;child.style.transform='translate(-50%,-50%) scale('+scale+')'}" +
+      "child.addEventListener('load',function(){loaded=true;fit();notifyReady()});" +
+      "window.addEventListener('resize',fit,{passive:true});" +
+      "if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe(document.documentElement);" +
+      "window.addEventListener('message',function(event){if(event.source!==window.parent||!event.data)return;if(event.data.type==='kabaddi-svg-host:ping'){if(loaded)notifyReady();return;}var type=event.data.type;if(type!=='kabaddi-scoreboard:update'&&type!=='kabaddi-scoreboard:command')return;if(child.contentWindow)child.contentWindow.postMessage(event.data,window.location.origin)});" +
+      "fit();})();</script></body></html>",
+    [layout],
+  );
+
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.source !== frameRef.current?.contentWindow) return;
+      if (event.data?.type === 'kabaddi-svg-host:ready') setReady(true);
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
+
   useEffect(() => {
     if (!ready) return;
     frameRef.current?.contentWindow?.postMessage(
@@ -134,8 +167,13 @@ function SvgLayoutOverlay({
     <iframe
       ref={frameRef}
       title="Kabaddi scoreboard live SVG layout"
-      src={'/scoreboard-layouts/' + layout + '.svg'}
-      onLoad={() => setReady(true)}
+      srcDoc={hostDocument}
+      onLoad={() => {
+        frameRef.current?.contentWindow?.postMessage(
+          { type: 'kabaddi-svg-host:ping' },
+          window.location.origin,
+        );
+      }}
       allow="autoplay"
       style={{
         position: 'absolute',
@@ -149,7 +187,6 @@ function SvgLayoutOverlay({
     />
   );
 }
-
 export function OverlayScreen() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const [liveSettings, setLiveSettings] = useState<LiveOverlaySettings>(() => ({
