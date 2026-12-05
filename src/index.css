@@ -1567,3 +1567,32 @@ body,
     animation: none !important;
   }
 }
+
+
+/* KabaddiCast 3rd Raid reference theme — desktop control console only */
+.raid-studio-shell{background:radial-gradient(1200px 560px at 50% -280px,rgba(8,145,178,.16),transparent 72%),#090c12;color:#f1f5f9;min-height:100vh;display:flex;flex-direction:column}
+.raid-studio-header{border-bottom:1px solid rgba(51,65,85,.7);background:rgba(11,15,24,.96);position:sticky;top:0;z-index:20}
+.raid-studio-brand{display:flex;align-items:center;gap:.75rem;color:white;font-family:var(--font-display);font-weight:900;letter-spacing:.055em;white-space:nowrap}
+.raid-studio-brand-mark{width:2.25rem;height:2.25rem;display:grid;place-items:center;border:1px solid rgba(34,211,238,.35);color:#67e8f9;background:linear-gradient(145deg,rgba(8,145,178,.18),rgba(15,23,42,.9));clip-path:polygon(14% 0,86% 0,100% 50%,86% 100%,14% 100%,0 50%)}
+.raid-nav{display:flex;align-items:center;gap:.4rem}
+.raid-nav button{border:1px solid transparent;color:#94a3b8;padding:.55rem .8rem;border-radius:.55rem;font-size:.78rem;font-weight:700}
+.raid-nav button:hover{color:white;background:#111b2b}
+.raid-nav button[aria-current="page"]{color:#a5f3fc;border-color:rgba(34,211,238,.28);background:rgba(8,145,178,.12)}
+.raid-studio-main{width:100%;max-width:1540px;margin:0 auto;padding:1.35rem clamp(1rem,2.4vw,2rem) 2.5rem}
+.raid-panel{background:linear-gradient(145deg,rgba(17,22,34,.98),rgba(11,15,24,.98));border:1px solid rgba(71,85,105,.68);border-radius:13px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.raid-panel-head{padding:.9rem 1rem;border-bottom:1px solid rgba(51,65,85,.65);display:flex;align-items:center;justify-content:space-between;gap:.8rem}
+.raid-chip{border:1px solid rgba(71,85,105,.7);background:#090c12;border-radius:7px;padding:.32rem .55rem;font:600 10px var(--font-mono);color:#cbd5e1}
+.raid-stage{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#05070b}
+.raid-toolbar{background:rgba(9,12,18,.72);border-top:1px solid rgba(51,65,85,.65);padding:.8rem 1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem}
+.raid-secondary-card{border:1px solid rgba(51,65,85,.7);background:rgba(17,22,34,.84);border-radius:11px;padding:.85rem}
+.raid-trigger-card{border-radius:10px;border:1px solid rgba(71,85,105,.62);background:#111622;transition:border-color .16s,background .16s,box-shadow .16s}
+.raid-trigger-card[data-active="true"]{box-shadow:0 0 24px rgba(34,211,238,.09),inset 0 0 0 1px rgba(34,211,238,.08)}
+.raid-trigger-action{border-radius:7px;min-height:34px;padding:0 13px;font-size:11px;font-weight:850;letter-spacing:.04em}
+.raid-trigger-action[data-active="false"]{background:#0e7490;color:#ecfeff}
+.raid-trigger-action[data-active="false"]:hover{background:#0891b2}
+.raid-trigger-action[data-active="true"]{color:#020617;background:#e2e8f0}
+.raid-trigger-action[data-active="true"]:hover{background:white}
+.raid-settings-card{border:1px solid rgba(51,65,85,.68);background:#0b0f18;border-radius:10px;padding:1rem}
+.raid-studio-shell input:not([type=checkbox]):not([type=range]),.raid-studio-shell select{color:#e2e8f0;background:#090c12;border-color:rgba(71,85,105,.8)}
+.raid-studio-shell :focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+@media(max-width:850px){.raid-studio-header-inner{flex-wrap:wrap;gap:.9rem}.raid-studio-main{padding:1rem}}

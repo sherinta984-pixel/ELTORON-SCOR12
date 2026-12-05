@@ -3,6 +3,7 @@ import {
   Copy,
   ExternalLink,
   Layers,
+  Radio,
   Plug,
   Volume2,
   VolumeX,
@@ -82,8 +83,8 @@ const LAST_MINUTE_ADDON_ITEMS: {
   hotkey: string;
   accent: string;
 }[] = [
-  { type: 'last_5_min', minute: '5', label: '5 Min', hotkey: '4', accent: 'border-amber-400/75 text-amber-300' },
-  { type: 'last_4_min', minute: '4', label: '4 Min', hotkey: '5', accent: 'border-amber-400/75 text-amber-300' },
+  { type: 'last_5_min', minute: '5', label: '5 Min', hotkey: '4', accent: 'border-cyan-400/75 text-cyan-300' },
+  { type: 'last_4_min', minute: '4', label: '4 Min', hotkey: '5', accent: 'border-cyan-400/75 text-cyan-300' },
   { type: 'last_3_min', minute: '3', label: '3 Min', hotkey: '6', accent: 'border-orange-400/75 text-orange-300' },
   { type: 'last_2_min', minute: '2', label: '2 Min', hotkey: '7', accent: 'border-orange-500/80 text-orange-300' },
   { type: 'last_1_min', minute: '1', label: '1 Min', hotkey: '8', accent: 'border-red-500/80 text-red-300' },
@@ -639,97 +640,44 @@ export default function App() {
     return undefined;
   };
 
+
   return (
-    <div className="min-h-screen bg-[#090C12] text-slate-100 flex flex-col">
-      {/* 3-Zone Top Bar Contract */}
-      <header className="flex items-center justify-between gap-8 border-b border-slate-800/90 bg-[#0B0F18] px-6 py-3.5">
-        {/* Zone 1: Single-line Wordmark */}
-        <a
-          href="#deck"
-          onClick={(e) => {
-            e.preventDefault();
-            setActiveTab('deck');
-          }}
-          className="font-display text-2xl font-extrabold tracking-wide text-white whitespace-nowrap shrink-0"
-        >
-          KabaddiCast
-        </a>
-
-        {/* Zone 2: Concise single-line navigation tabs */}
-        <nav className="flex items-center gap-6 text-sm font-medium">
-          <button
-            type="button"
-            onClick={() => setActiveTab('deck')}
-            className={`cursor-pointer border-b-2 py-1 whitespace-nowrap shrink-0 transition-colors ${
-              activeTab === 'deck'
-                ? 'border-amber-400 text-white'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Control Deck
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('obs')}
-            className={`cursor-pointer border-b-2 py-1 whitespace-nowrap shrink-0 transition-colors ${
-              activeTab === 'obs'
-                ? 'border-amber-400 text-white'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            OBS WebSocket
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('setup')}
-            className={`cursor-pointer border-b-2 py-1 whitespace-nowrap shrink-0 transition-colors ${
-              activeTab === 'setup'
-                ? 'border-amber-400 text-white'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Overlay Setup
-          </button>
-        </nav>
-
-        {/* Zone 3: 1 Primary Action (OBS Connection / Status) */}
-        <div className="flex items-center shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              if (obsStatus === 'connected') {
-                setActiveTab('obs');
-              } else {
-                void connectObs();
-              }
-            }}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-              obsStatus === 'connected'
-                ? 'border border-emerald-500/40 bg-emerald-950/50 text-emerald-300 hover:bg-emerald-950/80'
-                : obsStatus === 'connecting'
-                  ? 'border border-amber-500/40 bg-amber-950/40 text-amber-200'
-                  : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
-            }`}
-          >
-            <Plug className="h-3.5 w-3.5" />
-            {obsStatus === 'connected'
-              ? 'OBS Connected'
-              : obsStatus === 'connecting'
-                ? 'Connecting...'
-                : 'Connect OBS'}
-          </button>
+    <div className="raid-studio-shell">
+      <header className="raid-studio-header">
+        <div className="raid-studio-header-inner mx-auto flex max-w-[1540px] items-center justify-between gap-6 px-6 py-3">
+          <a href="#deck" onClick={(e) => { e.preventDefault(); setActiveTab('deck'); }} className="raid-studio-brand">
+            <span className="raid-studio-brand-mark"><Radio className="h-4 w-4" /></span>
+            <span className="leading-none">
+              <span className="block text-[9px] font-semibold tracking-[.22em] text-cyan-300/75">SV MEDIA · BROADCAST TOOLS</span>
+              <span className="mt-1 block text-[19px] leading-none">KABADDI CAST <span className="text-cyan-300">VFX</span></span>
+            </span>
+          </a>
+          <nav className="raid-nav" aria-label="Raid console sections">
+            <button type="button" aria-current={activeTab === 'deck' ? 'page' : undefined} onClick={() => setActiveTab('deck')}>Control Deck</button>
+            <button type="button" aria-current={activeTab === 'obs' ? 'page' : undefined} onClick={() => setActiveTab('obs')}>OBS WebSocket</button>
+            <button type="button" aria-current={activeTab === 'setup' ? 'page' : undefined} onClick={() => setActiveTab('setup')}>Overlay Setup</button>
+          </nav>
+          <div className="flex items-center gap-2">
+            <span className={`hidden rounded-md border px-2.5 py-1.5 text-[10px] font-bold sm:inline-flex ${obsStatus === 'connected' ? 'border-emerald-500/30 bg-emerald-950/30 text-emerald-300' : obsStatus === 'connecting' ? 'border-amber-500/30 bg-amber-950/30 text-cyan-200' : 'border-slate-700 bg-slate-950 text-slate-400'}`}>
+              <span className={`mr-1.5 mt-1 h-1.5 w-1.5 rounded-full ${obsStatus === 'connected' ? 'bg-emerald-400' : obsStatus === 'connecting' ? 'bg-amber-400' : 'bg-slate-500'}`} />
+              {obsStatus === 'connected' ? 'OBS LIVE' : obsStatus === 'connecting' ? 'CONNECTING' : 'LOCAL SYNC'}
+            </span>
+            <button type="button" onClick={() => { if (obsStatus === 'connected') setActiveTab('obs'); else void connectObs(); }}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-cyan-400/25 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-100 transition hover:border-cyan-300/50 hover:bg-cyan-500/15">
+              <Plug className="h-3.5 w-3.5" />
+              {obsStatus === 'connected' ? 'OBS Settings' : obsStatus === 'connecting' ? 'Connecting…' : 'Connect OBS'}
+            </button>
+          </div>
         </div>
       </header>
-
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-6 py-6">
+      <main className="raid-studio-main flex-1">
         {activeTab === 'deck' && (
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
             {/* Left Stage Column: 16:9 Live Broadcast Overlay Preview */}
             <section className="space-y-4 lg:col-span-7 xl:col-span-8">
-              <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#111622]">
+              <div className="raid-panel overflow-hidden">
                 {/* Stage Canvas Header */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
+                <div className="raid-panel-head">
                   <div className="flex items-center gap-2 text-xs text-slate-300">
                     <Layers className="h-4 w-4 text-slate-400" />
                     <span className="font-medium text-white">16:9 Broadcast Overlay Preview</span>
@@ -764,7 +712,7 @@ export default function App() {
 
                 {/* 16:9 Broadcast Stage Container */}
                 <div
-                  className={`broadcast-stage relative aspect-video w-full overflow-hidden ${
+                  className={`broadcast-stage raid-stage relative aspect-video w-full overflow-hidden ${
                     backdrop === 'transparent'
                       ? 'bg-[#05070B]'
                       : backdrop === 'chroma'
@@ -801,7 +749,7 @@ export default function App() {
                 </div>
 
                 {/* Stage Tuning Toolbar */}
-                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 bg-[#0D111A] px-4 py-3">
+                <div className="raid-toolbar">
                   {/* Position Selector */}
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-medium text-slate-400">Position</span>
@@ -863,7 +811,7 @@ export default function App() {
               </div>
 
               {/* Quick OBS Browser Source Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#111622] px-4 py-3">
+              <div className="raid-secondary-card flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-medium text-slate-300">
                     OBS Browser Source URL (Transparent)
@@ -915,9 +863,7 @@ export default function App() {
                   </p>
                 </div>
 
-                <span className="text-xs text-slate-400">
-                  {obsStatus === 'connected' ? 'OBS Live' : 'Local Sync'}
-                </span>
+                <span className="raid-chip">{obsStatus === 'connected' ? 'OBS LIVE' : 'LOCAL SYNC'}</span>
               </div>
 
               <div className="space-y-3">
@@ -989,7 +935,7 @@ export default function App() {
               </div>
 
               {/* Last 5 / 4 / 3 / 2 / 1 Minutes Add-On */}
-              <div className="rounded-xl border border-slate-800 bg-[#111622] p-3.5">
+              <div className="raid-panel p-3.5">
                 <div className="mb-2.5 flex items-center justify-between">
                   <span className="font-display text-base font-bold tracking-wide text-slate-100">
                     Last Minutes Add-On
@@ -1065,7 +1011,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('obs')}
-                    className="mt-2 cursor-pointer font-semibold text-amber-300 hover:underline"
+                    className="mt-2 cursor-pointer font-semibold text-cyan-300 hover:underline"
                   >
                     Configure OBS WebSocket Settings
                   </button>

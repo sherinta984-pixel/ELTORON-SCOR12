@@ -69,7 +69,7 @@ export function ObsSettingsPanel({
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       {/* Connection Card */}
-      <section className="rounded-xl border border-slate-800 bg-[#111622] p-6">
+      <section className="raid-panel rounded-xl border border-slate-800 bg-[#111622] p-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-5">
           <div>
             <h2 className="font-display text-2xl font-bold tracking-wide text-white">
@@ -86,7 +86,7 @@ export function ObsSettingsPanel({
                 status === 'connected'
                   ? 'bg-emerald-400'
                   : status === 'connecting'
-                    ? 'bg-amber-400 animate-pulse'
+                    ? 'bg-cyan-400 animate-pulse'
                     : status === 'error'
                       ? 'bg-red-500'
                       : 'bg-slate-500'
@@ -128,7 +128,7 @@ export function ObsSettingsPanel({
               disabled={isConnected}
               onChange={(e) => onConfigChange({ ...config, host: e.target.value })}
               placeholder="localhost"
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none disabled:opacity-60"
+              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none disabled:opacity-60"
             />
           </div>
 
@@ -146,7 +146,7 @@ export function ObsSettingsPanel({
               onChange={(e) =>
                 onConfigChange({ ...config, port: Number(e.target.value) || 4455 })
               }
-              className="font-mono-tabular mt-1.5 w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-2 text-sm text-slate-100 focus:border-amber-400 focus:outline-none disabled:opacity-60"
+              className="font-mono-tabular mt-1.5 w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-2 text-sm text-slate-100 focus:border-cyan-400 focus:outline-none disabled:opacity-60"
             />
           </div>
 
@@ -162,7 +162,7 @@ export function ObsSettingsPanel({
                 disabled={isConnected}
                 onChange={(e) => onConfigChange({ ...config, password: e.target.value })}
                 placeholder="Optional OBS password"
-                className="w-full rounded-lg border border-slate-700 bg-[#090C12] py-2 pr-10 pl-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none disabled:opacity-60"
+                className="w-full rounded-lg border border-slate-700 bg-[#090C12] py-2 pr-10 pl-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none disabled:opacity-60"
               />
               <button
                 type="button"
@@ -182,7 +182,7 @@ export function ObsSettingsPanel({
               className={`inline-flex h-[38px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 isConnected
                   ? 'border border-red-500/40 bg-red-950/40 text-red-200 hover:bg-red-900/50'
-                  : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                  : 'bg-cyan-400 text-slate-950 hover:bg-cyan-300'
               } disabled:opacity-60`}
             >
               {isConnected ? (
@@ -206,7 +206,7 @@ export function ObsSettingsPanel({
               type="checkbox"
               checked={config.autoConnect}
               onChange={(e) => onConfigChange({ ...config, autoConnect: e.target.checked })}
-              className="h-4 w-4 rounded border-slate-700 bg-[#090C12] accent-amber-400"
+              className="h-4 w-4 rounded border-slate-700 bg-[#090C12] accent-cyan-400"
             />
             <span>Auto-connect to OBS on startup</span>
           </label>
@@ -250,7 +250,7 @@ export function ObsSettingsPanel({
             return (
               <div
                 key={type}
-                className="rounded-lg border border-slate-800/90 bg-[#0B0F18] p-4"
+                className="raid-settings-card rounded-lg border border-slate-800/90 bg-[#0B0F18] p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -265,7 +265,7 @@ export function ObsSettingsPanel({
                         onChange={(e) =>
                           updateBinding(type, { broadcastCustomEvent: e.target.checked })
                         }
-                        className="h-3.5 w-3.5 rounded border-slate-700 accent-amber-400"
+                        className="h-3.5 w-3.5 rounded border-slate-700 accent-cyan-400"
                       />
                       Broadcast VFX CustomEvent over OBS WebSocket
                     </label>
@@ -289,7 +289,7 @@ export function ObsSettingsPanel({
                       value={binding.switchScene}
                       disabled={!isConnected || scenes.length === 0}
                       onChange={(e) => updateBinding(type, { switchScene: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-slate-700 bg-[#111622] px-3 py-2 text-xs text-slate-100 focus:border-amber-400 focus:outline-none disabled:opacity-45"
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-[#111622] px-3 py-2 text-xs text-slate-100 focus:border-cyan-400 focus:outline-none disabled:opacity-45"
                     >
                       <option value="">No scene change</option>
                       {scenes.map((scene) => (
@@ -318,7 +318,7 @@ export function ObsSettingsPanel({
                           onLoadSceneItems(sceneName);
                         }
                       }}
-                      className="mt-1 w-full rounded-lg border border-slate-700 bg-[#111622] px-3 py-2 text-xs text-slate-100 focus:border-amber-400 focus:outline-none disabled:opacity-45"
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-[#111622] px-3 py-2 text-xs text-slate-100 focus:border-cyan-400 focus:outline-none disabled:opacity-45"
                     >
                       <option value="">No source toggle</option>
                       {scenes.map((scene) => (
@@ -344,7 +344,7 @@ export function ObsSettingsPanel({
                           toggleSourceName: matched?.sourceName ?? '',
                         });
                       }}
-                      className="mt-1 w-full rounded-lg border border-slate-700 bg-[#111622] px-3 py-2 text-xs text-slate-100 focus:border-amber-400 focus:outline-none disabled:opacity-45"
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-[#111622] px-3 py-2 text-xs text-slate-100 focus:border-cyan-400 focus:outline-none disabled:opacity-45"
                     >
                       <option value="">Select source...</option>
                       {itemsForSelectedScene.map((item) => (
@@ -364,7 +364,7 @@ export function ObsSettingsPanel({
                       onChange={(e) =>
                         updateBinding(type, { autoHideSourceAfterTrigger: e.target.checked })
                       }
-                      className="h-3.5 w-3.5 rounded border-slate-700 accent-amber-400"
+                      className="h-3.5 w-3.5 rounded border-slate-700 accent-cyan-400"
                     />
                     <span>Automatically hide OBS source again when overlay ends</span>
                   </label>

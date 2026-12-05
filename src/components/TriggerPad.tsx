@@ -31,20 +31,20 @@ const PAD_META: Record<
   do_or_die: {
     title: 'Do or Die',
     subtitle: '3rd Raid overlay',
-    activeGlow: 'border-red-500/80 shadow-[0_0_28px_rgba(220,38,38,0.28)]',
-    activeSurface: 'bg-gradient-to-r from-red-950/50 via-[#150D12] to-[#111622]',
-    crestBg: 'bg-gradient-to-br from-red-500/25 to-amber-500/10 text-amber-300 border-red-500/45',
-    progressBar: 'bg-gradient-to-r from-yellow-300 via-amber-400 to-red-500',
-    topAccent: 'from-red-600 via-amber-400 to-red-600',
+    activeGlow: 'border-lime-400/80 shadow-[0_0_28px_rgba(163,230,53,0.22)]',
+    activeSurface: 'bg-gradient-to-r from-lime-950/40 via-[#131b13] to-[#111622]',
+    crestBg: 'bg-gradient-to-br from-lime-400/25 to-emerald-500/10 text-lime-300 border-lime-400/45',
+    progressBar: 'bg-gradient-to-r from-lime-300 via-lime-400 to-emerald-500',
+    topAccent: 'from-lime-600 via-cyan-300 to-lime-600',
   },
   super_tackle: {
     title: 'Super Tackle',
     subtitle: '+2 Bonus points overlay',
-    activeGlow: 'border-yellow-400/80 shadow-[0_0_28px_rgba(250,204,21,0.24)]',
+    activeGlow: 'border-cyan-400/80 shadow-[0_0_28px_rgba(34,211,238,0.24)]',
     activeSurface: 'bg-gradient-to-r from-blue-950/50 via-[#121628] to-[#111622]',
-    crestBg: 'bg-gradient-to-br from-yellow-400/25 to-blue-600/20 text-yellow-300 border-yellow-400/50',
-    progressBar: 'bg-gradient-to-r from-sky-400 via-yellow-400 to-amber-400',
-    topAccent: 'from-blue-600 via-yellow-400 to-blue-600',
+    crestBg: 'bg-gradient-to-br from-cyan-400/25 to-blue-600/20 text-cyan-300 border-cyan-400/50',
+    progressBar: 'bg-gradient-to-r from-cyan-400 via-sky-300 to-white',
+    topAccent: 'from-blue-600 via-cyan-300 to-blue-600',
   },
   timeout: {
     title: 'Time Out',
@@ -80,7 +80,8 @@ export function TriggerPad({
 
   return (
     <div
-      className={`relative overflow-hidden border clip-chamfer-sm carbon-texture transition-all duration-150 ${
+      data-active={isActive}
+      className={`raid-trigger-card relative overflow-hidden border carbon-texture transition-all duration-150 ${
         isActive
           ? `${meta.activeGlow} ${meta.activeSurface}`
           : 'border-slate-800 bg-[#111622] hover:border-slate-700'
@@ -127,7 +128,8 @@ export function TriggerPad({
             <button
               type="button"
               onClick={() => (isActive ? onClear() : onTrigger(type))}
-              className={`inline-flex h-9 cursor-pointer items-center gap-1.5 px-4 text-xs font-bold whitespace-nowrap shrink-0 clip-tag-skew transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 ${
+              data-active={isActive}
+              className={`raid-trigger-action inline-flex h-9 cursor-pointer items-center gap-1.5 px-4 text-xs font-bold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 ${
                 isActive
                   ? 'bg-slate-100 text-slate-950 hover:bg-white'
                   : 'bg-slate-800 text-slate-100 hover:bg-slate-700'

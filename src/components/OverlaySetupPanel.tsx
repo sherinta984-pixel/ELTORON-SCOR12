@@ -51,9 +51,9 @@ app.whenReady().then(createControlWindow);`;
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       {/* OBS Browser Source Card */}
-      <section className="rounded-xl border border-slate-800 bg-[#111622] p-6">
+      <section className="raid-panel rounded-xl border border-slate-800 bg-[#111622] p-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-5">
           <div>
             <h2 className="font-display text-2xl font-bold tracking-wide text-white">
@@ -81,12 +81,12 @@ app.whenReady().then(createControlWindow);`;
               type="text"
               readOnly
               value={overlayUrl}
-              className="font-mono-tabular flex-1 rounded-lg border border-slate-700 bg-[#090C12] px-3.5 py-2.5 text-xs text-amber-200 focus:outline-none"
+              className="font-mono-tabular flex-1 rounded-lg border border-slate-700 bg-[#090C12] px-3.5 py-2.5 text-xs text-cyan-200 focus:outline-none"
             />
             <button
               type="button"
               onClick={() => void copyValue('url', overlayUrl)}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-amber-400 px-5 py-2.5 text-xs font-semibold text-slate-950 whitespace-nowrap shrink-0 hover:bg-amber-300"
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-cyan-400 px-5 py-2.5 text-xs font-semibold text-slate-950 whitespace-nowrap shrink-0 hover:bg-cyan-300"
             >
               {copiedField === 'url' ? (
                 <>
@@ -107,7 +107,7 @@ app.whenReady().then(createControlWindow);`;
               type="checkbox"
               checked={includeObsParams}
               onChange={(e) => setIncludeObsParams(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-700 accent-amber-400"
+              className="h-3.5 w-3.5 rounded border-slate-700 accent-cyan-400"
             />
             <span>Include OBS WebSocket parameters in URL for local OBS CustomEvent listening</span>
           </label>
@@ -148,7 +148,7 @@ app.whenReady().then(createControlWindow);`;
               <button
                 type="button"
                 onClick={() => void copyValue('css', obsCustomCss)}
-                className="cursor-pointer text-xs font-medium text-amber-300 hover:text-amber-200"
+                className="cursor-pointer text-xs font-medium text-cyan-300 hover:text-cyan-200"
               >
                 {copiedField === 'css' ? 'Copied' : 'Copy CSS'}
               </button>
