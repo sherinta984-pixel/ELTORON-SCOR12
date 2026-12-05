@@ -35,6 +35,7 @@ export interface ActiveVfxEvent {
   type: VfxTriggerType;
   triggeredAt: number;
   durationSec: number; // 0 = indefinite hold until cleared
+  colorIndex?: number;
 }
 
 export type ObsConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
