@@ -5,6 +5,7 @@ import type { VfxTriggerType } from '../raid/types/kabaddi';
 interface ThreeVfxCanvasProps {
   eventKey: string | null;
   triggerType: VfxTriggerType;
+  colorIndex?: number;
 }
 
 interface BurstShard {
@@ -26,27 +27,47 @@ interface WaveRing {
 }
 
 const PALETTES: Record<VfxTriggerType, { primary: number; bright: number }> = {
-  do_or_die: { primary: 0xdc2626, bright: 0xfca5a5 },
+  do_or_die: { primary: 0xff3d54, bright: 0xffb38a },
   super_tackle: { primary: 0xfacc15, bright: 0x38bdf8 },
   timeout: { primary: 0x10b981, bright: 0x6ee7b7 },
-  last_5_min: { primary: 0xf59e0b, bright: 0xfde68a },
-  last_4_min: { primary: 0xf59e0b, bright: 0xfde68a },
+  last_5_min: { primary: 0xa3e635, bright: 0xecfccb },
+  last_4_min: { primary: 0x06b6d4, bright: 0xa5f3fc },
   last_3_min: { primary: 0xf97316, bright: 0xfed7aa },
-  last_2_min: { primary: 0xea580c, bright: 0xfdba74 },
-  last_1_min: { primary: 0xef4444, bright: 0xfef08a },
+  last_2_min: { primary: 0xf43f5e, bright: 0xfecdd3 },
+  last_1_min: { primary: 0xef4444, bright: 0xfca5a5 },
 };
+
+const DO_OR_DIE_PALETTES: { primary: number; bright: number }[] = [
+  { primary: 0xa3e635, bright: 0xecfccb }, // Acid Volt
+  { primary: 0x22d3ee, bright: 0xe0f2fe }, // Electric Cyan
+  { primary: 0xf43f5e, bright: 0xfbcfe8 }, // Hot Berry
+  { primary: 0xf97316, bright: 0xfef08a }, // Solar Mango
+  { primary: 0xa855f7, bright: 0xf3e8ff }, // Neon Grape
+  { primary: 0xff2e4c, bright: 0xffb38a }, // Signal Crimson
+];
+
+function isLastMinuteTrigger(type: VfxTriggerType): boolean {
+  return (
+    type === 'last_5_min' ||
+    type === 'last_4_min' ||
+    type === 'last_3_min' ||
+    type === 'last_2_min' ||
+    type === 'last_1_min'
+  );
+}
 
 /**
  * Persistent WebGL 3D VFX Stage (zero logo):
  * Pre-allocates geometries, materials, and renderer once on mount so triggering
  * an overlay fires 3D shockwave rings & burst shards with zero frame stall.
  */
-export function ThreeVfxCanvas({ eventKey, triggerType }: ThreeVfxCanvasProps) {
+export function ThreeVfxCanvas({ eventKey, triggerType, colorIndex }: ThreeVfxCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const triggerBurstRef = useRef<((type: VfxTriggerType) => void) | null>(null);
-  const activeModeRef = useRef<{ active: boolean; type: VfxTriggerType }>({
+  const triggerBurstRef = useRef<((type: VfxTriggerType, colorIdx?: number) => void) | null>(null);
+  const activeModeRef = useRef<{ active: boolean; type: VfxTriggerType; colorIndex?: number }>({
     active: Boolean(eventKey),
     type: triggerType,
+    colorIndex,
   });
 
   useEffect(() => {
@@ -191,7 +212,14 @@ export function ThreeVfxCanvas({ eventKey, triggerType }: ThreeVfxCanvasProps) {
 
       const currentType = activeModeRef.current.type;
       const isActive = activeModeRef.current.active;
-      const limitCount = currentType === 'timeout' ? 20 : shardCount;
+      const limitCount =
+        currentType === 'timeout'
+          ? 20
+          : currentType === 'do_or_die'
+            ? 24
+            : isLastMinuteTrigger(currentType)
+              ? 16
+              : shardCount;
 
       for (let i = 0; i < shards.length; i++) {
         const p = shards[i];
@@ -255,8 +283,11 @@ export function ThreeVfxCanvas({ eventKey, triggerType }: ThreeVfxCanvasProps) {
       animId = requestAnimationFrame(step);
     };
 
-    triggerBurstRef.current = (type: VfxTriggerType) => {
-      const palette = PALETTES[type];
+    triggerBurstRef.current = (type: VfxTriggerType, colorIdx?: number) => {
+      const palette =
+        type === 'do_or_die'
+          ? DO_OR_DIE_PALETTES[Math.abs(colorIdx ?? 0) % DO_OR_DIE_PALETTES.length]
+          : PALETTES[type];
       rimLight.color.setHex(palette.primary);
       rimLight.intensity = 20;
       flashLight.intensity = 34;
@@ -269,13 +300,15 @@ export function ThreeVfxCanvas({ eventKey, triggerType }: ThreeVfxCanvasProps) {
       waves[1].mat.color.setHex(palette.bright);
       waves[2].mat.color.setHex(palette.primary);
 
+      const isAddon = isLastMinuteTrigger(type);
+      const isDoOrDie = type === 'do_or_die';
       waves.forEach((w, idx) => {
         w.scale = 0.2 - idx * 0.04;
-        w.opacity = 0.55;
-        w.mesh.visible = true;
+        w.opacity = isAddon ? (idx < 2 ? 0.34 : 0) : isDoOrDie ? (idx < 2 ? 0.42 : 0) : 0.55;
+        w.mesh.visible = w.opacity > 0;
       });
 
-      const limit = type === 'timeout' ? 20 : shardCount;
+      const limit = type === 'timeout' ? 20 : isDoOrDie ? 24 : isAddon ? 16 : shardCount;
       for (let i = 0; i < shards.length; i++) {
         const p = shards[i];
         if (i >= limit) {
@@ -311,7 +344,7 @@ export function ThreeVfxCanvas({ eventKey, triggerType }: ThreeVfxCanvasProps) {
 
     // If mounted while an event is already active, fire immediately
     if (activeModeRef.current.active) {
-      triggerBurstRef.current(activeModeRef.current.type);
+      triggerBurstRef.current(activeModeRef.current.type, activeModeRef.current.colorIndex);
     }
 
     return () => {
@@ -332,11 +365,12 @@ export function ThreeVfxCanvas({ eventKey, triggerType }: ThreeVfxCanvasProps) {
     activeModeRef.current = {
       active: Boolean(eventKey),
       type: triggerType,
+      colorIndex,
     };
     if (eventKey && triggerBurstRef.current) {
-      triggerBurstRef.current(triggerType);
+      triggerBurstRef.current(triggerType, colorIndex);
     }
-  }, [eventKey, triggerType]);
+  }, [eventKey, triggerType, colorIndex]);
 
   return <div ref={hostRef} className="pointer-events-none h-full w-full" />;
 }
