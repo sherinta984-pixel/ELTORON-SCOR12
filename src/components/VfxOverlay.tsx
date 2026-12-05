@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import type { ActiveVfxEvent, OverlayPosition, VfxTriggerType } from '../raid/types/kabaddi';
+import type { ActiveVfxEvent, OverlayPosition, VfxTriggerType } from '../types/kabaddi';
 import { ThreeVfxCanvas } from './ThreeVfxCanvas';
 
 type LastMinuteKey = Extract<
