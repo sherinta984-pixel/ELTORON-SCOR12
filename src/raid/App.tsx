@@ -4,13 +4,11 @@ import {
   ExternalLink,
   Layers,
   Radio,
-  Plug,
   Volume2,
   VolumeX,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ObsSettingsPanel } from '../components/ObsSettingsPanel';
 import { OverlaySetupPanel } from '../components/OverlaySetupPanel';
 import { TriggerPad } from '../components/TriggerPad';
 import { VfxOverlay } from '../components/VfxOverlay';
@@ -97,7 +95,7 @@ const POSITION_OPTIONS: { value: OverlayPosition; label: string }[] = [
   { value: 'bottom-right', label: 'Bottom Right' },
 ];
 
-type StudioTab = 'deck' | 'obs' | 'setup';
+type StudioTab = 'deck' | 'setup';
 
 function loadStoredSettings(): OverlaySettings {
   try {
@@ -634,16 +632,6 @@ export default function App() {
     }
   };
 
-  const getObsSummary = (type: VfxTriggerType): string | undefined => {
-    if (obsStatus !== 'connected') return undefined;
-    const b = obsConfig.bindings[type];
-    if (b.toggleSourceName) return b.toggleSourceName;
-    if (b.switchScene) return b.switchScene;
-    if (b.broadcastCustomEvent) return 'WebSocket Event';
-    return undefined;
-  };
-
-
   return (
     <div className="raid-studio-shell">
       <header className="raid-studio-header">
@@ -657,20 +645,8 @@ export default function App() {
           </a>
           <nav className="raid-nav" aria-label="Raid console sections">
             <button type="button" aria-current={activeTab === 'deck' ? 'page' : undefined} onClick={() => setActiveTab('deck')}>Control Deck</button>
-            <button type="button" aria-current={activeTab === 'obs' ? 'page' : undefined} onClick={() => setActiveTab('obs')}>OBS WebSocket</button>
             <button type="button" aria-current={activeTab === 'setup' ? 'page' : undefined} onClick={() => setActiveTab('setup')}>Overlay Setup</button>
           </nav>
-          <div className="flex items-center gap-2">
-            <span className={`hidden rounded-md border px-2.5 py-1.5 text-[10px] font-bold sm:inline-flex ${obsStatus === 'connected' ? 'border-emerald-500/30 bg-emerald-950/30 text-emerald-300' : obsStatus === 'connecting' ? 'border-amber-500/30 bg-amber-950/30 text-cyan-200' : 'border-slate-700 bg-slate-950 text-slate-400'}`}>
-              <span className={`mr-1.5 mt-1 h-1.5 w-1.5 rounded-full ${obsStatus === 'connected' ? 'bg-emerald-400' : obsStatus === 'connecting' ? 'bg-amber-400' : 'bg-slate-500'}`} />
-              {obsStatus === 'connected' ? 'OBS LIVE' : obsStatus === 'connecting' ? 'CONNECTING' : 'LOCAL SYNC'}
-            </span>
-            <button type="button" onClick={() => { if (obsStatus === 'connected') setActiveTab('obs'); else void connectObs(); }}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-cyan-400/25 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-100 transition hover:border-cyan-300/50 hover:bg-cyan-500/15">
-              <Plug className="h-3.5 w-3.5" />
-              {obsStatus === 'connected' ? 'OBS Settings' : obsStatus === 'connecting' ? 'Connecting…' : 'Connect OBS'}
-            </button>
-          </div>
         </div>
       </header>
       <main className="raid-studio-main flex-1">
@@ -866,7 +842,7 @@ export default function App() {
                   </p>
                 </div>
 
-                <span className="raid-chip">{obsStatus === 'connected' ? 'OBS LIVE' : 'LOCAL SYNC'}</span>
+                <span className="raid-chip">RAID VFX READY</span>
               </div>
 
               <div className="space-y-3">
@@ -882,7 +858,6 @@ export default function App() {
                     { label: 'Hold', value: 0 },
                   ]}
                   remainingSec={activeEvent?.type === 'do_or_die' ? remainingSec : 0}
-                  obsBoundSummary={getObsSummary('do_or_die')}
                   onTrigger={(t) => void handleTrigger(t)}
                   onClear={() => void handleClear()}
                   onDurationChange={(t, val) =>
@@ -904,7 +879,6 @@ export default function App() {
                     { label: 'Hold', value: 0 },
                   ]}
                   remainingSec={activeEvent?.type === 'super_tackle' ? remainingSec : 0}
-                  obsBoundSummary={getObsSummary('super_tackle')}
                   onTrigger={(t) => void handleTrigger(t)}
                   onClear={() => void handleClear()}
                   onDurationChange={(t, val) =>
@@ -926,7 +900,6 @@ export default function App() {
                     { label: 'Hold', value: 0 },
                   ]}
                   remainingSec={activeEvent?.type === 'timeout' ? remainingSec : 0}
-                  obsBoundSummary={getObsSummary('timeout')}
                   onTrigger={(t) => void handleTrigger(t)}
                   onClear={() => void handleClear()}
                   onDurationChange={(t, val) =>
@@ -1007,43 +980,11 @@ export default function App() {
                 {activeEvent ? 'Clear Active Overlay (Space / Esc)' : 'No Overlay Active'}
               </button>
 
-              {obsStatus === 'error' && (
-                <div className="rounded-xl border border-red-500/30 bg-red-950/25 px-4 py-3 text-xs text-red-200">
-                  <div className="font-semibold">OBS WebSocket Connection Issue</div>
-                  <p className="mt-1 text-red-200/80">{obsStatusDetail}</p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('obs')}
-                    className="mt-2 cursor-pointer font-semibold text-cyan-300 hover:underline"
-                  >
-                    Configure OBS WebSocket Settings
-                  </button>
-                </div>
-              )}
             </aside>
           </div>
         )}
 
-        {activeTab === 'obs' && (
-          <ObsSettingsPanel
-            config={obsConfig}
-            status={obsStatus}
-            statusDetail={obsStatusDetail}
-            scenes={obsScenes}
-            sceneItemsByScene={sceneItemsByScene}
-            onConfigChange={setObsConfig}
-            onConnect={() => void connectObs()}
-            onDisconnect={disconnectObs}
-            onRefreshScenes={() => void refreshObsScenes()}
-            onLoadSceneItems={(scene) => void loadObsSceneItems(scene)}
-            onTestTrigger={(t) => {
-              void handleTrigger(t);
-              setActiveTab('deck');
-            }}
-          />
-        )}
-
-        {activeTab === 'setup' && <OverlaySetupPanel obsConfig={obsConfig} />}
+        {activeTab === 'setup' && <OverlaySetupPanel />}
       </main>
     </div>
   );

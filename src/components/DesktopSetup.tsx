@@ -27,6 +27,17 @@ const VMIX_SCRIPTS = [
   { command: 'TEAM_B_PLUS', file: 'Team_B_Player_Plus.vb', title: 'Team B · Player +', key: 'Your chosen key' },
 ];
 
+const RAID_EFFECT_SCRIPTS = [
+  { type: 'do_or_die', file: 'Raid_Do_Or_Die.vb', title: 'Do or Die' },
+  { type: 'super_tackle', file: 'Raid_Super_Tackle.vb', title: 'Super Tackle' },
+  { type: 'timeout', file: 'Raid_Time_Out.vb', title: 'Time Out' },
+  { type: 'last_5_min', file: 'Raid_Last_5_Min.vb', title: 'Last 5 Minutes' },
+  { type: 'last_4_min', file: 'Raid_Last_4_Min.vb', title: 'Last 4 Minutes' },
+  { type: 'last_3_min', file: 'Raid_Last_3_Min.vb', title: 'Last 3 Minutes' },
+  { type: 'last_2_min', file: 'Raid_Last_2_Min.vb', title: 'Last 2 Minutes' },
+  { type: 'last_1_min', file: 'Raid_Last_1_Min.vb', title: 'Last 1 Minute' },
+];
+
 export function DesktopSetup() {
   const [host, setHost] = useState(() => {
     try {
@@ -349,88 +360,93 @@ export function DesktopSetup() {
           )}
         </section>
 
-        {['turbo', 'velocity-v16', 'turbo-v3', 'velocity-v15'].includes(design) && (
-          <section className="setup-card vmix-card">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">VMIX-CONTROL-READY LAYOUTS</p>
-                <h2>vMix animation & player controls</h2>
-              </div>
-              <Monitor size={21} className="muted-icon" />
+        <section className="setup-card vmix-card">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">VMIX-CONTROL-READY LAYOUTS</p>
+              <h2>vMix animation & raid-effect controls</h2>
             </div>
+            <Monitor size={21} className="muted-icon" />
+          </div>
 
+          {['turbo', 'velocity-v16', 'turbo-v3', 'velocity-v15'].includes(design) && (
+            <>
+              <p className="field-help vmix-intro">
+                These six layout scripts control overlay IN/OUT animation and player counters. Add each VB.NET
+                script under vMix Settings → Scripting, then create a Shortcut with Function <strong>ScriptStart</strong>.
+                Player scripts work with Velocity v16, Turbo V3, Velocity v15 and classic Turbo; counts stay between 0 and 7.
+              </p>
+              <div className="vmix-script-group">
+                <h3>Layout animation</h3>
+                {VMIX_SCRIPTS.slice(0, 2).map((script) => (
+                  <div className="vmix-script-row" key={script.command}>
+                    <div><strong>{script.title}</strong><span>{script.file}</span></div>
+                    {sourceBase && (
+                      <a className="script-download" href={`${sourceBase}/vmix-scripts/${script.file}`} download>
+                        <Download size={14} /> Download
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="vmix-script-group">
+                <h3>Players on court · Four separate keys</h3>
+                {VMIX_SCRIPTS.slice(2).map((script) => (
+                  <div className="vmix-script-row" key={script.command}>
+                    <div><strong>{script.title}</strong><span>{script.file}</span></div>
+                    {sourceBase && (
+                      <a className="script-download" href={`${sourceBase}/vmix-scripts/${script.file}`} download>
+                        <Download size={14} /> Download
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {vmixBaseUrl && (
+                <div className="vmix-endpoint-panel">
+                  <div className="browser-url-heading">
+                    <span>VMIX COMMAND BASE URL</span>
+                    <span className="url-ready"><CheckCircle2 size={13} /> LOCAL</span>
+                  </div>
+                  <div className="browser-url-value">{vmixBaseUrl}[COMMAND]</div>
+                  <button className="copy-url-button" type="button" onClick={() => void copyText(vmixBaseUrl, 'vMix command base URL copied.')}>
+                    <Copy size={15} /> Copy command base URL
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          <div className="vmix-script-group">
+            <h3>Raid Effects · Eight separate trigger scripts</h3>
             <p className="field-help vmix-intro">
-              Download these six VB.NET scripts, add each one under vMix Settings → Scripting,
-              then create a Shortcut with Function <strong>ScriptStart</strong> and assign a key.
-              The player scripts work with Velocity v16, Turbo V3, Velocity v15 and classic Turbo; counts stay between 0 and 7.
+              These eight shortcuts trigger the transparent Raid Effects overlay from vMix. They work independently
+              of the selected scoreboard layout. Each effect uses the duration currently saved in the Raid Effects Console.
             </p>
-
-            <div className="vmix-script-group">
-              <h3>Animation</h3>
-              {VMIX_SCRIPTS.slice(0, 2).map((script) => (
-                <div className="vmix-script-row" key={script.command}>
-                  <div>
-                    <strong>{script.title}</strong>
-                    <span>{script.file}</span>
-                  </div>
-                  {sourceBase && (
-                    <a
-                      className="script-download"
-                      href={`${sourceBase}/vmix-scripts/${script.file}`}
-                      download
-                    >
-                      <Download size={14} /> Download
-                    </a>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div className="vmix-script-group">
-              <h3>Players on court · Four separate keys</h3>
-              {VMIX_SCRIPTS.slice(2).map((script) => (
-                <div className="vmix-script-row" key={script.command}>
-                  <div>
-                    <strong>{script.title}</strong>
-                    <span>{script.file}</span>
-                  </div>
-                  {sourceBase && (
-                    <a
-                      className="script-download"
-                      href={`${sourceBase}/vmix-scripts/${script.file}`}
-                      download
-                    >
-                      <Download size={14} /> Download
-                    </a>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {vmixBaseUrl && (
-              <div className="vmix-endpoint-panel">
-                <div className="browser-url-heading">
-                  <span>VMIX COMMAND BASE URL</span>
-                  <span className="url-ready"><CheckCircle2 size={13} /> LOCAL</span>
-                </div>
-                <div className="browser-url-value">{vmixBaseUrl}[COMMAND]</div>
-                <button
-                  className="copy-url-button"
-                  type="button"
-                  onClick={() => void copyText(vmixBaseUrl, 'vMix command base URL copied.')}
-                >
-                  <Copy size={15} /> Copy command base URL
-                </button>
+            {RAID_EFFECT_SCRIPTS.map((script) => (
+              <div className="vmix-script-row" key={script.type}>
+                <div><strong>{script.title}</strong><span>{script.file}</span></div>
+                {sourceBase ? (
+                  <a className="script-download" href={`${sourceBase}/vmix-scripts/${script.file}`} download={script.file}>
+                    <Download size={14} /> Download
+                  </a>
+                ) : (
+                  <span className="field-help">Start Overlay Service to download</span>
+                )}
               </div>
-            )}
+            ))}
+          </div>
 
-            <div className="tip-box">
-              <Info size={17} />
-              <p>Select a vMix-control-ready layout and start the service before triggering vMix shortcuts. Half Glass and Cyber Armour do not show player-count controls. vMix VB.NET Scripting is available in
-              vMix 4K and Pro editions.</p>
-            </div>
-          </section>
-        )}
+          <div className="tip-box">
+            <Info size={17} />
+            <p>
+              In vMix, open Settings → Scripting and add each downloaded VB.NET file. Then add a Shortcut,
+              choose Function <strong>ScriptStart</strong>, select that script and assign a key. Keep vMix and
+              this app running on the same PC, and start Overlay Service before using the raid shortcuts.
+              vMix VB.NET Scripting is available in vMix 4K and Pro editions.
+            </p>
+          </div>
+        </section>
 
         <section className="setup-card">
           <div className="section-heading">

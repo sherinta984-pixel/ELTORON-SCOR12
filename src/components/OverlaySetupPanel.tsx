@@ -1,25 +1,12 @@
 import { Check, Copy, ExternalLink, Monitor } from 'lucide-react';
 import { useState } from 'react';
-import type { ObsConfig } from '../raid/types/kabaddi';
 
-interface OverlaySetupPanelProps {
-  obsConfig: ObsConfig;
-}
-
-export function OverlaySetupPanel({ obsConfig }: OverlaySetupPanelProps) {
+export function OverlaySetupPanel() {
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [includeObsParams, setIncludeObsParams] = useState(true);
 
   const baseOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
 
   const params = new URLSearchParams({ mode: 'overlay' });
-  if (includeObsParams) {
-    params.set('obsHost', obsConfig.host || 'localhost');
-    params.set('obsPort', String(obsConfig.port || 4455));
-    if (obsConfig.password) {
-      params.set('obsPw', obsConfig.password);
-    }
-  }
 
   const overlayUrl = `${baseOrigin}/?${params.toString()}`;
 
@@ -101,16 +88,6 @@ app.whenReady().then(createControlWindow);`;
               )}
             </button>
           </div>
-
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-400">
-            <input
-              type="checkbox"
-              checked={includeObsParams}
-              onChange={(e) => setIncludeObsParams(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-700 accent-cyan-400"
-            />
-            <span>Include OBS WebSocket parameters in URL for local OBS CustomEvent listening</span>
-          </label>
 
           {/* Recommended OBS Settings Grid */}
           <div className="grid grid-cols-2 gap-4 border-t border-slate-800 pt-5 sm:grid-cols-4">

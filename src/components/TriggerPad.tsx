@@ -10,7 +10,6 @@ interface TriggerPadProps {
   durationSec: number;
   durationOptions: { label: string; value: number }[];
   remainingSec: number;
-  obsBoundSummary?: string;
   onTrigger: (type: PrimaryTriggerType) => void;
   onClear: () => void;
   onDurationChange: (type: PrimaryTriggerType, duration: number) => void;
@@ -64,7 +63,6 @@ export function TriggerPad({
   durationSec,
   durationOptions,
   remainingSec,
-  obsBoundSummary,
   onTrigger,
   onClear,
   onDurationChange,
@@ -167,11 +165,6 @@ export function TriggerPad({
             })}
           </div>
 
-          {obsBoundSummary && (
-            <span className="truncate text-xs text-slate-400 max-w-[180px]" title={obsBoundSummary}>
-              OBS · {obsBoundSummary}
-            </span>
-          )}
         </div>
       </div>
 
