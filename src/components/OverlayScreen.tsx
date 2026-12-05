@@ -114,6 +114,7 @@ function SvgLayoutOverlay({
   const stageRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
+  const initialCommandSequence = useRef(command?.sequence ?? 0);
   const lastDataRef = useRef<SvgOverlayData | null>(null);
   const lastCommandSequence = useRef(command?.sequence ?? 0);
 
@@ -157,8 +158,15 @@ function SvgLayoutOverlay({
     lastDataRef.current = { ...data };
     if (Object.keys(changed).length === 0) return;
 
+    const payload = { ...changed };
+    if (typeof changed.half === 'string') {
+      payload.halfLabel = changed.half;
+      payload.period = changed.half;
+      payload.periodLabel = changed.half;
+    }
+
     frameRef.current?.contentWindow?.postMessage(
-      { type: 'kabaddi-scoreboard:update', data: changed },
+      { type: 'kabaddi-scoreboard:update', data: payload },
       window.location.origin,
     );
   }, [ready, data]);
@@ -190,6 +198,17 @@ function SvgLayoutOverlay({
         src={'/scoreboard-layouts/' + layout + '.svg'}
         onLoad={() => {
           setReady(true);
+          if (
+            layout === 'velocity-v16' &&
+            (command?.sequence ?? 0) === initialCommandSequence.current
+          ) {
+            window.requestAnimationFrame(() => {
+              frameRef.current?.contentWindow?.postMessage(
+                { type: 'kabaddi-scoreboard:command', command: 'IN' },
+                window.location.origin,
+              );
+            });
+          }
         }}
         allow="autoplay"
         style={{
@@ -218,32 +237,30 @@ export function OverlayScreen() {
   }));
 
   useEffect(() => {
-    let active = true;
-    const applySettings = (value: unknown) => {
-      if (!value || typeof value !== 'object') return;
-      const data = value as Record<string, unknown>;
-      setLiveSettings((current) => ({
-        design: isOverlayDesign(data.design) ? data.design : current.design,
-        halfLabel: typeof data.halfLabel === 'string' ? data.halfLabel : current.halfLabel,
-        host: typeof data.host === 'string' && data.host.trim() ? data.host.trim() : current.host,
-        port: Number.isInteger(Number(data.port)) && Number(data.port) > 0 ? String(data.port) : current.port,
-      }));
-    };
-
-    fetch('/api/overlay/settings', { cache: 'no-store' })
-      .then((response) => response.ok ? response.json() : null)
-      .then((value) => { if (active) applySettings(value); })
-      .catch(() => { /* URL defaults preserve compatibility with older sources. */ });
-
+    // The local server sends the current settings as the first SSE message.
+    // Using a second GET here can race with a newer edit and overwrite it.
     const events = new EventSource('/api/overlay/events');
     events.onmessage = (event) => {
-      try { applySettings(JSON.parse(event.data)); } catch { /* Ignore malformed settings. */ }
+      try {
+        const value = JSON.parse(event.data) as unknown;
+        if (!value || typeof value !== 'object') return;
+        const data = value as Record<string, unknown>;
+        setLiveSettings((current) => ({
+          design: isOverlayDesign(data.design) ? data.design : current.design,
+          halfLabel:
+            typeof data.halfLabel === 'string'
+              ? data.halfLabel
+              : typeof data.periodLabel === 'string'
+                ? data.periodLabel
+                : current.halfLabel,
+          host: typeof data.host === 'string' && data.host.trim() ? data.host.trim() : current.host,
+          port: Number.isInteger(Number(data.port)) && Number(data.port) > 0 ? String(data.port) : current.port,
+        }));
+      } catch {
+        // Ignore malformed settings events; the last valid settings stay active.
+      }
     };
-
-    return () => {
-      active = false;
-      events.close();
-    };
+    return () => events.close();
   }, []);
 
   const design = liveSettings.design;
