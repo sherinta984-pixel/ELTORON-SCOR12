@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import type { VfxTriggerType } from '../types/kabaddi';
+import type { VfxTriggerType } from '../raid/types/kabaddi';
 
 interface ThreeVfxCanvasProps {
   eventKey: string | null;
