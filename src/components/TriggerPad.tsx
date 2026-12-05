@@ -80,8 +80,7 @@ export function TriggerPad({
 
   return (
     <div
-      data-active={isActive}
-      className={`raid-trigger-card relative overflow-hidden border clip-chamfer-sm carbon-texture transition-all duration-150 ${
+      className={`relative overflow-hidden border clip-chamfer-sm carbon-texture transition-all duration-150 ${
         isActive
           ? `${meta.activeGlow} ${meta.activeSurface}`
           : 'border-slate-800 bg-[#111622] hover:border-slate-700'
@@ -128,8 +127,7 @@ export function TriggerPad({
             <button
               type="button"
               onClick={() => (isActive ? onClear() : onTrigger(type))}
-              data-active={isActive}
-              className={`raid-trigger-action inline-flex h-9 cursor-pointer items-center gap-1.5 px-4 text-xs font-bold whitespace-nowrap shrink-0 clip-tag-skew transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 ${
+              className={`inline-flex h-9 cursor-pointer items-center gap-1.5 px-4 text-xs font-bold whitespace-nowrap shrink-0 clip-tag-skew transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 ${
                 isActive
                   ? 'bg-slate-100 text-slate-950 hover:bg-white'
                   : 'bg-slate-800 text-slate-100 hover:bg-slate-700'
