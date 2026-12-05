@@ -107,7 +107,7 @@ export function DesktopSetup() {
           }
         })
         .catch((err) => setError(err instanceof Error ? err.message : 'Could not update the live overlay.'));
-    }, 220);
+    }, 80);
 
     return () => window.clearTimeout(timer);
   }, [serverRunning, host, port, design, halfLabel]);

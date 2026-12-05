@@ -111,52 +111,62 @@ function SvgLayoutOverlay({
   data: SvgOverlayData;
   command: SvgAnimationCommand | null;
 }) {
+  const stageRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
+  const lastDataRef = useRef<SvgOverlayData | null>(null);
+  const initialCommandSequence = useRef(command?.sequence ?? 0);
+  const lastCommandSequence = useRef(command?.sequence ?? 0);
 
-  // Keep the updated SVG's native 1600 × 240 canvas intact. Scale that
-  // complete canvas to the centre of the 1920 × 1080 overlay stage.
-  const hostDocument = useMemo(
-    () =>
-      "<!doctype html>" +
-      "<html><head><meta charset=\"utf-8\">" +
-      "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
-      "<style>" +
-      "html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent}" +
-      "#layout{position:absolute;left:50%;top:50%;width:1600px;height:240px;margin:0;padding:0;border:0;display:block;overflow:hidden;background:transparent;transform-origin:center center}" +
-      "</style></head><body>" +
-      "<iframe id=\"layout\" src=\"/scoreboard-layouts/" + layout + ".svg\" title=\"Kabaddi scoreboard design\" scrolling=\"no\"></iframe>" +
-      "<script>(function(){" +
-      "var child=document.getElementById('layout'),loaded=false;" +
-      "function notifyReady(){window.parent.postMessage({type:'kabaddi-svg-host:ready'},window.location.origin)}" +
-      "function fit(){var scale=Math.min(window.innerWidth/1920,window.innerHeight/1080);if(!isFinite(scale)||scale<=0)scale=1;child.style.transform='translate(-50%,-50%) scale('+scale+')'}" +
-      "child.addEventListener('load',function(){loaded=true;fit();notifyReady()});" +
-      "window.addEventListener('resize',fit,{passive:true});" +
-      "if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe(document.documentElement);" +
-      "window.addEventListener('message',function(event){if(event.source!==window.parent||!event.data)return;if(event.data.type==='kabaddi-svg-host:ping'){if(loaded)notifyReady();return;}var type=event.data.type;if(type!=='kabaddi-scoreboard:update'&&type!=='kabaddi-scoreboard:command')return;if(child.contentWindow)child.contentWindow.postMessage(event.data,window.location.origin)});" +
-      "fit();})();</script></body></html>",
-    [layout],
-  );
-
+  // One SVG frame only: render each design at its native 1600 × 240 canvas
+  // and scale it as a single unit inside the shared 1920 × 1080 stage.
   useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      if (event.source !== frameRef.current?.contentWindow) return;
-      if (event.data?.type === 'kabaddi-svg-host:ready') setReady(true);
-    };
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
-  }, []);
+    const stage = stageRef.current;
+    const frame = frameRef.current;
+    if (!stage || !frame) return;
 
+    const updateScale = () => {
+      const width = stage.clientWidth;
+      const height = stage.clientHeight;
+      if (width <= 0 || height <= 0) return;
+      const scale = Math.min(width / 1920, height / 1080);
+      frame.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    };
+
+    updateScale();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateScale, { passive: true });
+      return () => window.removeEventListener('resize', updateScale);
+    }
+
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [layout]);
+
+  // Only send values which have actually changed. In particular, a raid-clock
+  // tick must never replay team-name/half-label transitions or touch player dots.
   useEffect(() => {
     if (!ready) return;
+    const previous = lastDataRef.current;
+    const changed: Record<string, string | number> = {};
+    (Object.keys(data) as (keyof SvgOverlayData)[]).forEach((key) => {
+      if (!previous || previous[key] !== data[key]) {
+        changed[key] = data[key];
+      }
+    });
+    lastDataRef.current = { ...data };
+    if (Object.keys(changed).length === 0) return;
+
     frameRef.current?.contentWindow?.postMessage(
-      { type: 'kabaddi-scoreboard:update', data },
+      { type: 'kabaddi-scoreboard:update', data: changed },
       window.location.origin,
     );
   }, [ready, data]);
 
   useEffect(() => {
-    if (!ready || !command) return;
+    if (!ready || !command || command.sequence <= lastCommandSequence.current) return;
+    lastCommandSequence.current = command.sequence;
     frameRef.current?.contentWindow?.postMessage(
       { type: 'kabaddi-scoreboard:command', command: command.command },
       window.location.origin,
@@ -164,27 +174,51 @@ function SvgLayoutOverlay({
   }, [ready, command]);
 
   return (
-    <iframe
-      ref={frameRef}
-      title="Kabaddi scoreboard live SVG layout"
-      srcDoc={hostDocument}
-      onLoad={() => {
-        frameRef.current?.contentWindow?.postMessage(
-          { type: 'kabaddi-svg-host:ping' },
-          window.location.origin,
-        );
-      }}
-      allow="autoplay"
+    <div
+      ref={stageRef}
       style={{
         position: 'absolute',
         inset: 0,
         width: '100%',
         height: '100%',
-        border: 0,
-        display: 'block',
-        background: 'transparent',
+        overflow: 'hidden',
+        pointerEvents: 'none',
       }}
-    />
+    >
+      <iframe
+        ref={frameRef}
+        title="Kabaddi scoreboard live SVG layout"
+        src={'/scoreboard-layouts/' + layout + '.svg'}
+        onLoad={() => {
+          setReady(true);
+          // Velocity v16 defines its intro API but does not put the root into
+          // its intro state on first load. Start it once unless a new vMix
+          // command arrived during loading.
+          if (
+            layout === 'velocity-v16' &&
+            (command?.sequence ?? 0) === initialCommandSequence.current
+          ) {
+            frameRef.current?.contentWindow?.postMessage(
+              { type: 'kabaddi-scoreboard:command', command: 'IN' },
+              window.location.origin,
+            );
+          }
+        }}
+        allow="autoplay"
+        style={{
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          width: '1600px',
+          height: '240px',
+          transform: 'translate(-50%, -50%) scale(1)',
+          transformOrigin: 'center center',
+          border: 0,
+          display: 'block',
+          background: 'transparent',
+        }}
+      />
+    </div>
   );
 }
 export function OverlayScreen() {
@@ -281,30 +315,40 @@ export function OverlayScreen() {
       socket.onmessage = (event: MessageEvent<string>) => {
         try {
           const data = JSON.parse(event.data) as ControllerMessage;
+          const timer = parseTimer(data.timer);
+          const raider = parseRaidingTeam(data.raiding_team);
+
           setScoreboard((current) => {
-            const timer = parseTimer(data.timer);
-            const raider = parseRaidingTeam(data.raiding_team);
+            const nextLeftName = typeof data.team1_name === 'string' ? data.team1_name : current.left.name;
+            const nextRightName = typeof data.team2_name === 'string' ? data.team2_name : current.right.name;
+            const nextLeftScore = parseNumber(data.team1_score, current.left.score);
+            const nextRightScore = parseNumber(data.team2_score, current.right.score);
+            const nextSeconds = timer === null ? current.clock.seconds : Math.max(0, Math.floor(timer));
+            const nextRunning = parseBoolean(data.timer_running, current.clock.running);
+            const nextRaider = raider ?? current.raidingTeam;
+
+            const leftChanged =
+              nextLeftName !== current.left.name || nextLeftScore !== current.left.score;
+            const rightChanged =
+              nextRightName !== current.right.name || nextRightScore !== current.right.score;
+            const clockChanged =
+              nextSeconds !== current.clock.seconds || nextRunning !== current.clock.running;
+            const raiderChanged = nextRaider !== current.raidingTeam;
+
+            if (!leftChanged && !rightChanged && !clockChanged && !raiderChanged) return current;
+
             return {
               ...current,
-              left: {
-                ...current.left,
-                name: typeof data.team1_name === 'string' ? data.team1_name : current.left.name,
-                score: parseNumber(data.team1_score, current.left.score),
-              },
-              right: {
-                ...current.right,
-                name: typeof data.team2_name === 'string' ? data.team2_name : current.right.name,
-                score: parseNumber(data.team2_score, current.right.score),
-              },
-              clock: {
-                ...current.clock,
-                mode: 'countdown',
-                seconds: timer ?? current.clock.seconds,
-                running: parseBoolean(data.timer_running, current.clock.running),
-                twoDigitSeconds: true,
-                showTenthsUnder10: false,
-              },
-              raidingTeam: raider ?? current.raidingTeam,
+              left: leftChanged
+                ? { ...current.left, name: nextLeftName, score: nextLeftScore }
+                : current.left,
+              right: rightChanged
+                ? { ...current.right, name: nextRightName, score: nextRightScore }
+                : current.right,
+              clock: clockChanged
+                ? { ...current.clock, seconds: nextSeconds, running: nextRunning }
+                : current.clock,
+              raidingTeam: nextRaider,
             };
           });
         } catch (error) {
