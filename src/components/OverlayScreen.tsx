@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { VfxOverlay } from './VfxOverlay';
+import { playTriggerSound } from '../lib/soundFx';
+import type { ActiveVfxEvent, OverlaySettings } from '../raid/types/kabaddi';
 import { ExactScoreboard } from './ExactScoreboard';
 import { BroadcastBug } from './BroadcastBug';
 import { INITIAL_SCOREBOARD_STATE } from '../data/presets';
@@ -92,6 +95,22 @@ type SvgOverlayData = {
   playersB: number;
 };
 type SvgAnimationCommand = { command: 'IN' | 'OUT'; sequence: number };
+
+const DEFAULT_RAID_SETTINGS: OverlaySettings = {
+  position: 'bottom-center',
+  scale: 100,
+  soundEnabled: true,
+  durations: {
+    do_or_die: 3,
+    super_tackle: 3,
+    timeout: 3,
+    last_5_min: 3,
+    last_4_min: 3,
+    last_3_min: 3,
+    last_2_min: 3,
+    last_1_min: 3,
+  },
+};
 
 function isOverlayDesign(value: unknown): value is OverlayDesign {
   return typeof value === 'string' &&
@@ -229,6 +248,11 @@ function SvgLayoutOverlay({
 }
 export function OverlayScreen() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
+
+  useEffect(() => {
+    document.documentElement.classList.add('overlay-mode');
+    return () => document.documentElement.classList.remove('overlay-mode');
+  }, []);
   const [liveSettings, setLiveSettings] = useState<LiveOverlaySettings>(() => ({
     design: isOverlayDesign(params.get('design')) ? params.get('design') as OverlayDesign : 'velocity-v16',
     halfLabel: params.get('halfLabel') || '1ST HALF',
@@ -261,6 +285,83 @@ export function OverlayScreen() {
       }
     };
     return () => events.close();
+  }, []);
+
+  // Raid effects share this transparent page with the scoreboard. The VFX engine
+  // remains idle between events; its existing animation and quality settings are unchanged.
+  useEffect(() => {
+    let expireTimer: number | null = null;
+
+    const clearActiveEvent = () => {
+      if (expireTimer !== null) {
+        window.clearTimeout(expireTimer);
+        expireTimer = null;
+      }
+      setActiveRaidEvent(null);
+    };
+
+    const applyTrigger = (event: ActiveVfxEvent, playSound: boolean) => {
+      if (!event || !event.id || lastRaidEventIdRef.current === event.id) return;
+      lastRaidEventIdRef.current = event.id;
+
+      if (expireTimer !== null) window.clearTimeout(expireTimer);
+      setActiveRaidEvent(event);
+
+      if (playSound && raidSoundEnabledRef.current) {
+        playTriggerSound(event.type);
+      }
+
+      if (event.durationSec > 0) {
+        const elapsed = Math.max(0, (Date.now() - event.triggeredAt) / 1000);
+        const waitMs = Math.max(0, (event.durationSec - elapsed) * 1000);
+        expireTimer = window.setTimeout(() => {
+          setActiveRaidEvent((current) => current?.id === event.id ? null : current);
+          expireTimer = null;
+        }, waitMs);
+      }
+    };
+
+    const events = new EventSource('/api/raid/events');
+    events.addEventListener('init', (event) => {
+      try {
+        const data = JSON.parse((event as MessageEvent<string>).data) as {
+          activeEvent?: ActiveVfxEvent | null;
+          settings?: OverlaySettings;
+        };
+        if (data.settings) {
+          setRaidSettings(data.settings);
+          raidSoundEnabledRef.current = data.settings.soundEnabled;
+        }
+        if (data.activeEvent) applyTrigger(data.activeEvent, false);
+      } catch {
+        // Keep the last valid raid state if the initial event is malformed.
+      }
+    });
+
+    events.addEventListener('trigger', (event) => {
+      try {
+        const activeEvent = JSON.parse((event as MessageEvent<string>).data) as ActiveVfxEvent;
+        applyTrigger(activeEvent, true);
+      } catch {
+        // Ignore malformed trigger messages.
+      }
+    });
+
+    events.addEventListener('clear', clearActiveEvent);
+    events.addEventListener('settings', (event) => {
+      try {
+        const settings = JSON.parse((event as MessageEvent<string>).data) as OverlaySettings;
+        setRaidSettings(settings);
+        raidSoundEnabledRef.current = settings.soundEnabled;
+      } catch {
+        // Ignore malformed settings messages.
+      }
+    });
+
+    return () => {
+      events.close();
+      if (expireTimer !== null) window.clearTimeout(expireTimer);
+    };
   }, []);
 
   const design = liveSettings.design;
@@ -299,6 +400,11 @@ export function OverlayScreen() {
   const [animationCycle, setAnimationCycle] = useState(0);
   const [animationCommand, setAnimationCommand] = useState<'IN' | 'OUT'>('IN');
   const [svgCommand, setSvgCommand] = useState<SvgAnimationCommand | null>(null);
+  const [raidSettings, setRaidSettings] = useState<OverlaySettings>(DEFAULT_RAID_SETTINGS);
+  const [activeRaidEvent, setActiveRaidEvent] = useState<ActiveVfxEvent | null>(null);
+  const lastRaidEventIdRef = useRef<string | null>(null);
+  const raidSoundEnabledRef = useRef(DEFAULT_RAID_SETTINGS.soundEnabled);
+  raidSoundEnabledRef.current = raidSettings.soundEnabled;
 
   useEffect(() => {
     let socket: WebSocket | null = null;
@@ -465,12 +571,23 @@ export function OverlayScreen() {
     scoreboard.clock.seconds, halfLabel, teamAPlayers, teamBPlayers,
   ]);
 
+  const raidEffectsLayer = (
+    <div className="broadcast-stage pointer-events-none absolute inset-0 z-50 overflow-hidden">
+      <VfxOverlay
+        activeEvent={activeRaidEvent}
+        position={raidSettings.position}
+        scale={raidSettings.scale}
+      />
+    </div>
+  );
+
   if (isSvgLayout(design)) {
     return (
       <main className="overlay-viewport overlay-design-svg" aria-label="Kabaddi scoreboard overlay">
         <div className="overlay-frame">
           <SvgLayoutOverlay key={design} layout={design} data={svgData} command={svgCommand} />
         </div>
+        {raidEffectsLayer}
       </main>
     );
   }
@@ -495,6 +612,7 @@ export function OverlayScreen() {
           <ExactScoreboard state={scoreboard} />
         )}
       </div>
+      {raidEffectsLayer}
     </main>
   );
 }
