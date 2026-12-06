@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   Check,
   Copy,
   ExternalLink,
@@ -154,7 +155,12 @@ function loadStoredObsConfig(): ObsConfig {
   }
 }
 
-export default function App() {
+interface RaidAppProps {
+  onBack?: () => void;
+  outputUrl?: string;
+}
+
+export default function App({ onBack, outputUrl }: RaidAppProps = {}) {
   const urlParams = useMemo(() => {
     if (typeof window === 'undefined') return new URLSearchParams();
     return new URLSearchParams(window.location.search);
@@ -620,7 +626,8 @@ export default function App() {
   }
 
   const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
-  const quickOverlayUrl = `${origin}/raid?mode=overlay`;
+  const appOrigin = window.location.protocol === 'file:' ? 'http://127.0.0.1:3210' : origin;
+  const quickOverlayUrl = outputUrl || `${appOrigin}/overlay?overlay=1`;
 
   const copyQuickUrl = async () => {
     try {
@@ -643,6 +650,16 @@ export default function App() {
               <span className="mt-1 block text-[19px] leading-none">KABADDI CAST <span className="text-cyan-300">VFX</span></span>
             </span>
           </a>
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-xs font-bold text-slate-200 transition hover:border-cyan-400/50 hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Scoreboard
+            </button>
+          )}
           <nav className="raid-nav" aria-label="Raid console sections">
             <button type="button" aria-current={activeTab === 'deck' ? 'page' : undefined} onClick={() => setActiveTab('deck')}>Control Deck</button>
             <button type="button" aria-current={activeTab === 'setup' ? 'page' : undefined} onClick={() => setActiveTab('setup')}>Overlay Setup</button>
@@ -793,7 +810,7 @@ export default function App() {
               <div className="raid-secondary-card flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-medium text-slate-300">
-                    OBS Browser Source URL (Transparent)
+                    Unified vMix / OBS Browser Source (Transparent)
                   </div>
                   <div className="font-mono-tabular mt-0.5 truncate text-xs text-slate-400">
                     {quickOverlayUrl}
@@ -824,7 +841,7 @@ export default function App() {
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090C12] px-3 py-2 text-xs font-semibold text-slate-200 whitespace-nowrap shrink-0 hover:border-slate-600"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
-                    Launch Overlay
+                    Preview Combined Output
                   </a>
                 </div>
               </div>
@@ -984,7 +1001,7 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'setup' && <OverlaySetupPanel />}
+        {activeTab === 'setup' && <OverlaySetupPanel overlayUrl={quickOverlayUrl} />}
       </main>
     </div>
   );
