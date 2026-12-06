@@ -7,7 +7,6 @@ const PREFERRED_PORT = 3210;
 const TRAY_ICON_PNG = 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB4ElEQVR4nOWXz2vTYBjHP0kL9rKLquiYmxsT/wZBdhp0pWHFsI4VhYmn/R0exnCCm+winoZbOhZb2/1CFLx6cHguevDkwbE2TQr1MBrabHFrurwr+IVc8obn8+Ehyfu8UqgnWucCE3RbuJ8tnSvoa/zmifclZwfOG3yaSItAM9zN2Gvcassi4M6azSz5Xw/6KdEi0DDyE+6UaDCPdUB0ul9AScap/PllX6HQJXtNkiQWF57bawe/f6Ik420JuP6ITossy7x6Oc+UOgmAZVmkM0/Jbuj+CwQCAVaWXzCpJAAwTQs1/Rg9V2i7VtsCwUCQlaVFEhPjABhGlZQ6Q2Frt224J4G3b14z9vABAJWKgZKaZmfvoye4J4EG/LBcZiKp8unzF89w6OAzLJV+8G3/e0dwTwL1+tHeNXx3kA/6GuHwZbECs8/mqNVqANwbHaHwfp1I5Io4gdV3GunMrC0xMjxEMacRjV4VIwCgZXUepZ9gmhYAQ4MDFHMavb3XxAgAbOp5UuoM1aoJwJ2BfrbyGrFYnxgBgHxhGyU1jWFUAei/fYtiTuPG9diZa0ihnmhd5DwArfNH92/H/4eAc07zM8737VgH/JQ4qbYt4Da3+wFvZnXX0cxPkTMfTkXnL0gTs9aFmNKeAAAAAElFTkSuQmCC';
 
 let controlWindow = null;
-let raidControlWindow = null;
 let tray = null;
 let localServer = null;
 let localPort = null;
@@ -392,30 +391,6 @@ async function ensureLocalServer() {
   }
 }
 
-async function showRaidControlWindow() {
-  const port = await ensureLocalServer();
-  if (!raidControlWindow || raidControlWindow.isDestroyed()) {
-    raidControlWindow = new BrowserWindow({
-      width: 1440,
-      height: 960,
-      minWidth: 1100,
-      minHeight: 760,
-      title: 'SV MEDIA — Raid Effects Console',
-      backgroundColor: '#090c12',
-      autoHideMenuBar: true,
-      show: false,
-      webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
-    });
-    raidControlWindow.once('ready-to-show', () => raidControlWindow?.show());
-    raidControlWindow.on('closed', () => { raidControlWindow = null; });
-    await raidControlWindow.loadURL(`http://127.0.0.1:${port}/raid`);
-  } else {
-    if (raidControlWindow.isMinimized()) raidControlWindow.restore();
-    raidControlWindow.show();
-    raidControlWindow.focus();
-  }
-}
-
 function stopLocalServer() {
   if (localServer) {
     localServer.close();
@@ -426,11 +401,11 @@ function stopLocalServer() {
 
 function createControlWindow() {
   controlWindow = new BrowserWindow({
-    width: 620,
-    height: 790,
-    minWidth: 560,
-    minHeight: 700,
-    title: 'Kabaddi Scoreboard Overlay',
+    width: 1440,
+    height: 960,
+    minWidth: 1000,
+    minHeight: 720,
+    title: 'SV MEDIA Kabaddi Broadcast Suite',
     backgroundColor: '#090b10',
     autoHideMenuBar: true,
     resizable: true,
@@ -482,7 +457,6 @@ function createTray() {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Open connection settings', click: showControlWindow },
-      { label: 'Open Raid Effects Console', click: () => { void showRaidControlWindow().catch((error) => console.error('Raid console error:', error)); } },
       { type: 'separator' },
       {
         label: 'Stop overlay server',
@@ -560,15 +534,6 @@ ipcMain.handle('overlay:stop-server', () => {
   return { ok: true };
 });
 
-ipcMain.handle('app:open-raid-console', async () => {
-  try {
-    await showRaidControlWindow();
-    return { ok: true };
-  } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : 'Could not open raid console.' };
-  }
-});
-
 ipcMain.handle('app:copy-text', (_event, value) => {
   if (typeof value !== 'string') return { ok: false };
   clipboard.writeText(value);
@@ -590,7 +555,6 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => {
   isQuitting = true;
   stopLocalServer();
-  if (raidControlWindow && !raidControlWindow.isDestroyed()) raidControlWindow.close();
   if (tray) {
     tray.destroy();
     tray = null;
