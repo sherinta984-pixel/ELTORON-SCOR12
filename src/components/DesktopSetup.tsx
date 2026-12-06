@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import RaidApp from '../raid/App';
 import {
   CheckCircle2,
   Copy,
@@ -41,9 +42,9 @@ const RAID_EFFECT_SCRIPTS = [
 export function DesktopSetup() {
   const [host, setHost] = useState(() => {
     try {
-      return localStorage.getItem(HOST_STORAGE_KEY) || '';
+      return localStorage.getItem(HOST_STORAGE_KEY)?.trim() || '127.0.0.1';
     } catch {
-      return '';
+      return '127.0.0.1';
     }
   });
   const [port, setPort] = useState(() => {
@@ -73,6 +74,7 @@ export function DesktopSetup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [activePanel, setActivePanel] = useState<'scoreboard' | 'raid'>('scoreboard');
 
   useEffect(() => {
     const unsubscribe = window.kabaddiDesktop?.onServerStopped(() => {
@@ -202,26 +204,14 @@ export function DesktopSetup() {
     setNotice(result.ok ? successMessage : 'Could not copy text.');
   };
 
-  const openRaidConsole = async () => {
-    if (!window.kabaddiDesktop) {
-      setError('Open the installed Windows application to launch Raid Effects.');
-      return;
-    }
-    setBusy(true);
-    setError('');
-    try {
-      const result = await window.kabaddiDesktop.openRaidConsole();
-      if (!result.ok) setError(result.message || 'Could not open Raid Effects Console.');
-      else setNotice('Raid Effects Console opened. Add its transparent output URL to vMix.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not open Raid Effects Console.');
-    } finally {
-      setBusy(false);
-    }
-  };
+  const openRaidConsole = () => setActivePanel('raid');
 
   const sourceBase = sourceUrl ? sourceUrl.slice(0, sourceUrl.indexOf('/overlay')) : '';
   const vmixBaseUrl = sourceBase ? `${sourceBase}/vmix?cmd=` : '';
+
+  if (activePanel === 'raid') {
+    return <RaidApp onBack={() => setActivePanel('scoreboard')} outputUrl={sourceUrl} />;
+  }
 
   return (
     <div className="setup-page">
@@ -231,15 +221,15 @@ export function DesktopSetup() {
           <div>
             <p className="eyebrow">SV MEDIA · BROADCAST TOOLS</p>
             <h1>Kabaddi Scoreboard Overlay</h1>
-            <p className="header-subtitle">A shared local overlay service for OBS and vMix Browser Sources.</p>
+            <p className="header-subtitle">Local scoreboard and raid-effects controls for one transparent OBS / vMix output.</p>
           </div>
         </header>
 
         <section className="setup-card">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">PYTHON CONTROLLER</p>
-              <h2>Connect to scoreboard computer</h2>
+              <p className="eyebrow">SCOREBOARD CONTROLLER</p>
+              <h2>Connect to scoreboard controller</h2>
             </div>
             <span className={serverRunning ? 'status-pill status-connected' : 'status-pill'}>
               <span className="status-dot" />
@@ -247,7 +237,7 @@ export function DesktopSetup() {
             </span>
           </div>
 
-          <label className="field-label" htmlFor="controller-host">Scoreboard computer IP address</label>
+          <label className="field-label" htmlFor="controller-host">Scoreboard controller host / IP</label>
           <input
             id="controller-host"
             className="setup-input"
@@ -262,8 +252,8 @@ export function DesktopSetup() {
             }}
           />
           <p className="field-help">
-            Enter the IP of the laptop running your existing Python Kabaddi scoreboard.
-            For testing on this same PC, use <code>127.0.0.1</code>.
+            Use <code>127.0.0.1</code> when your Python scoreboard controller runs on this PC.
+            Enter another computer's local IP only when the scoreboard controller is on that computer.
           </p>
 
           <label className="field-label" htmlFor="controller-port">Python WebSocket port</label>
@@ -420,8 +410,8 @@ export function DesktopSetup() {
           <div className="vmix-script-group">
             <h3>Raid Effects · Eight separate trigger scripts</h3>
             <p className="field-help vmix-intro">
-              These eight shortcuts trigger the transparent Raid Effects overlay from vMix. They work independently
-              of the selected scoreboard layout. Each effect uses the duration currently saved in the Raid Effects Console.
+              These eight shortcuts trigger raid effects inside the same transparent scoreboard output. No separate
+              raid Browser Input is required. Each effect uses the duration currently saved in the Raid Effects Console.
             </p>
             {RAID_EFFECT_SCRIPTS.map((script) => (
               <div className="vmix-script-row" key={script.type}>
@@ -457,16 +447,16 @@ export function DesktopSetup() {
             <Monitor size={21} className="muted-icon" />
           </div>
           <p className="field-help">
-            Open the integrated 3rd Raid effects controller. It shares this application's local
-            service and includes Do or Die, Super Tackle, Time Out and Last 5–1 Minute effects.
+            Manage Do or Die, Super Tackle, Time Out and Last 5–1 Minute effects inside this application.
+            Their animations are composited over the scoreboard in the same vMix Browser Input.
           </p>
           <div className="action-row">
-            <button className="primary-action" type="button" onClick={() => void openRaidConsole()} disabled={busy}>
+            <button className="primary-action" type="button" onClick={openRaidConsole}>
               <Monitor size={17} />
-              {busy ? 'Opening…' : 'Open Raid Effects Console'}
+              Open Raid Effects Console
             </button>
           </div>
-          <p className="field-help">vMix transparent Browser Source: <code>http://127.0.0.1:3210/raid?mode=overlay</code></p>
+          <p className="field-help">Use the single combined Browser Source URL shown above. Do not add a separate /raid source.</p>
         </section>
 
         <section className="setup-card howto-card">
@@ -478,19 +468,19 @@ export function DesktopSetup() {
             <Monitor size={21} className="muted-icon" />
           </div>
           <ol className="steps-list">
-            <li><span>1</span><p>Start your existing Python Kabaddi scoreboard on the operator computer.</p></li>
+            <li><span>1</span><p>Start your Python Kabaddi scoreboard controller on this PC (use 127.0.0.1).</p></li>
             <li><span>2</span><p>Enter its IP address above, keep port <strong>8765</strong>, choose a design and click <strong>Start Overlay Service</strong>.</p></li>
-            <li><span>3</span><p>Copy the Browser Source URL once and add it in OBS or vMix. Keep that same source for the whole match.</p></li>
+            <li><span>3</span><p>Copy the combined Browser Source URL once. It includes the scoreboard and all raid effects; add only this one source in vMix.</p></li>
             <li><span>4</span><p>Set Browser Source dimensions to <strong>1920 × 1080</strong> and keep its background transparent.</p></li>
           </ol>
           <div className="tip-box">
             <Info size={17} />
-            <p>The scoreboard appears inside your OBS or vMix Browser Source, not over your Windows desktop. Close this settings window to send the app to the system tray; the local server will keep running.</p>
+            <p>The scoreboard and raid effects appear together inside one OBS or vMix Browser Source, not over your Windows desktop. Close this settings window to send the app to the system tray; the local server will keep running.</p>
           </div>
         </section>
 
         <footer className="setup-footer">
-          <span><CheckCircle2 size={14} /> Overlay only · No duplicate scoreboard controller</span>
+          <span><CheckCircle2 size={14} /> One local app · One combined broadcast output</span>
           <span>SV MEDIA</span>
         </footer>
       </div>
